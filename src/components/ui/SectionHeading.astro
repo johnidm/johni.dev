@@ -1,0 +1,20 @@
+---
+interface Props {
+  title: string;
+  subtitle?: string;
+  align?: "center" | "left";
+}
+
+const { title, subtitle, align = "center" } = Astro.props;
+---
+
+{
+  align === "left" ? (
+    <h2 class="left">{title}</h2>
+  ) : (
+    <div class="sec-head">
+      <h2>{title}</h2>
+      {subtitle && <p>{subtitle}</p>}
+    </div>
+  )
+}

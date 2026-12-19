@@ -1,0 +1,22 @@
+{
+  "name": "johni.dev",
+  "type": "module",
+  "version": "0.0.1",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "astro": "astro",
+    "dev:netlify": "netlify dev"
+  },
+  "dependencies": {
+    "@fontsource/jetbrains-mono": "5.3.1",
+    "astro": "^7.5.2"
+  },
+  "devDependencies": {
+    "@netlify/functions": "7.1.1"
+  }
+}

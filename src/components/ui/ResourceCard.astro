@@ -1,0 +1,45 @@
+---
+import type { Resource } from "../../data/resources";
+
+interface Props {
+  resource: Resource;
+}
+
+const { resource } = Astro.props;
+---
+
+<a class="res" href={resource.href} target="_blank" rel="noopener">
+  <div>
+    <div class="title">{resource.title}</div>
+    <div class="name">{resource.name}</div>
+  </div>
+  <span class="arrow">→</span>
+</a>
+
+<style>
+  .res {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 14px 16px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    transition: border-color 0.15s;
+  }
+  .res:hover {
+    border-color: var(--accent);
+  }
+  .name {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .title {
+    font-weight: 600;
+    font-size: 15px;
+  }
+  .arrow {
+    color: var(--accent);
+  }
+</style>

@@ -1,0 +1,26 @@
+---
+import SectionHeading from "../ui/SectionHeading.astro";
+import JobItem from "../ui/JobItem.astro";
+import { experience, hide } from "../../data/experience";
+---
+
+{
+  !hide && (
+    <section class="block">
+      <div class="wrap">
+        <SectionHeading title="My experience:" align="left" />
+        <div class="xp">
+          {experience.map((job) => <JobItem job={job} />)}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .xp {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+</style>

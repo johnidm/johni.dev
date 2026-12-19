@@ -1,0 +1,41 @@
+---
+import SectionHeading from "../ui/SectionHeading.astro";
+import ProjectCard from "../ui/ProjectCard.astro";
+import { github, projects } from "../../data/projects";
+---
+
+<section class="sec-center">
+  <div class="wrap">
+    <SectionHeading title="Personal projects" />
+    <p class="gh-line">
+      All open source on <a href={github.href}>{github.label}</a>
+    </p>
+
+    <div class="proj-grid">
+      {projects.map((project) => <ProjectCard project={project} />)}
+    </div>
+  </div>
+</section>
+
+<style>
+  .gh-line {
+    text-align: center;
+    font-size: 14px;
+    color: var(--muted);
+    margin-bottom: 20px;
+  }
+  .gh-line a {
+    color: var(--accent);
+  }
+  .proj-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    text-align: left;
+  }
+  @media (max-width: 560px) {
+    .proj-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

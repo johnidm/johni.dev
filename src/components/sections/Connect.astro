@@ -1,0 +1,27 @@
+---
+import SectionHeading from "../ui/SectionHeading.astro";
+import ConnectCard from "../ui/ConnectCard.astro";
+import { connectLinks } from "../../data/connect";
+---
+
+<section class="sec-center" id="connect">
+  <div class="wrap">
+    <SectionHeading title="Connect & Explore" />
+    <div class="connect-grid">
+      {connectLinks.map((link) => <ConnectCard link={link} />)}
+    </div>
+  </div>
+</section>
+
+<style>
+  .connect-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  @media (max-width: 560px) {
+    .connect-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

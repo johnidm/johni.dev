@@ -1,0 +1,25 @@
+export const site = {
+  title: "Johni Douglas Marangon — Senior Software Engineer",
+  description: "Portfolio and blog of Johni Douglas Marangon, senior software engineer.",
+  hero: {
+    intro: "Hi! I'm",
+    name: "Johni",
+    years: "software engineer since 2008 👨‍💻",
+  },
+  chat: {
+    assistantName: "Your Name's Assistant",
+    greeting:
+      "Hi! 👋 I'm Your Name's assistant. Ask about their experience, projects or tech stack.",
+    suggestions: [
+      "What projects has he built?",
+      "Does he have backend experience?",
+      "What technologies does he know?",
+    ],
+  },
+  footer: {
+    builtBy: "Johni Douglas Marangon",
+    builtByHref: "https://www.linkedin.com/in/johnidouglas/",
+  },
+} as const;
+
+export type Site = typeof site;

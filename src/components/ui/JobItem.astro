@@ -1,0 +1,88 @@
+---
+import type { Job } from "../../data/experience";
+
+interface Props {
+  job: Job;
+}
+
+const { job } = Astro.props;
+---
+
+<div class="job">
+  <div class="company-row">
+    <div class="company">{job.company}</div>
+    <div class="range">{job.range}</div>
+  </div>
+  {
+    job.roles.map((role) => (
+      <>
+        <div class="role">{role.title}</div>
+        {role.dateRange && <div class="role-date">{role.dateRange}</div>}
+        <ul>
+          {role.bullets.map((bullet) => (
+            <li>{bullet}</li>
+          ))}
+        </ul>
+      </>
+    ))
+  }
+</div>
+
+<style>
+  .job {
+    border-left: 2px solid var(--border);
+    padding: 4px 0 24px 22px;
+    position: relative;
+  }
+  .job::before {
+    content: "";
+    position: absolute;
+    left: -7px;
+    top: 8px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  .company-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .company {
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .range {
+    font-size: 12px;
+    color: var(--dim);
+  }
+  .role {
+    font-size: 14px;
+    font-weight: 600;
+    margin-top: 10px;
+  }
+  .role-date {
+    font-size: 12px;
+    color: var(--dim);
+  }
+  ul {
+    list-style: none;
+    margin-top: 8px;
+  }
+  li {
+    font-size: 13px;
+    color: var(--muted);
+    padding-left: 18px;
+    position: relative;
+    margin-top: 6px;
+  }
+  li::before {
+    content: "▸";
+    position: absolute;
+    left: 0;
+    color: var(--accent);
+  }
+</style>

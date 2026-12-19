@@ -1,0 +1,90 @@
+---
+import type { Project } from "../../data/projects";
+
+interface Props {
+  project: Project;
+}
+
+const { project } = Astro.props;
+---
+
+<div
+  class="feature"
+  style={project.img ? `background-image: url(${project.img})` : undefined}
+>
+  <div class="f-body">
+    <h3>{project.name}</h3>
+    <p>{project.description}</p>
+    {
+      project.links && project.links.length > 0 && (
+        <div class="f-links">
+          {project.links.map((link) => (
+            <a href={link.href}>{link.label}</a>
+          ))}
+        </div>
+      )
+    }
+  </div>
+</div>
+<div class="carousel-dots">
+  <span class="on"></span>
+  <span></span>
+</div>
+
+<style>
+  .feature {
+    position: relative;
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: linear-gradient(135deg, #2a2f3a, #10131a);
+    background-size: cover;
+    background-position: center;
+    color: #fff;
+    min-height: 220px;
+    display: flex;
+    align-items: flex-end;
+    padding: 20px;
+    margin-bottom: 14px;
+    text-align: left;
+  }
+  .f-body {
+    position: relative;
+    z-index: 1;
+    max-width: 60%;
+  }
+  .feature h3 {
+    font-size: 18px;
+    font-weight: 700;
+  }
+  .feature p {
+    font-size: 13px;
+    color: #ffffffcc;
+  }
+  .f-links {
+    display: flex;
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .f-links a {
+    background: #ffffff22;
+    border: 1px solid #ffffff44;
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+  .carousel-dots {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin: 8px 0 24px;
+  }
+  .carousel-dots span {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--border);
+  }
+  .carousel-dots span.on {
+    background: var(--accent);
+  }
+</style>
