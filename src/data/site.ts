@@ -6,6 +6,10 @@ export const site = {
     name: "Johni",
     years: "software engineer since 2008 👨‍💻",
   },
+  email: {
+    label: "johni.douglas.marangon@gmail.com",
+    href: "mailto:johni.douglas.marangon@gmail.com",
+  },
   chat: {
     assistantName: "Your Name's Assistant",
     greeting:

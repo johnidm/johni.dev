@@ -1,7 +1,7 @@
 ---
 import { site } from "../../data/site";
 
-const { hero } = site;
+const { hero, email } = site;
 ---
 
 <section class="hero">
@@ -13,6 +13,7 @@ const { hero } = site;
           <div class="intro">{hero.intro}</div>
           <h1>{hero.name}<span class="cursor">|</span></h1>
           <div class="years">{hero.years}</div>
+          <a class="email" href={email.href}>{email.label}</a>
         </div>
       </div>
       <div class="right" aria-hidden="true"></div>
@@ -78,6 +79,17 @@ const { hero } = site;
   .years {
     color: var(--muted);
     font-size: 14px;
+  }
+  .email {
+    display: inline-block;
+    margin-top: 10px;
+    color: var(--accent);
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .email:hover {
+    text-decoration: underline;
   }
   .right {
     min-width: 0;

@@ -32,7 +32,7 @@ export const projects: Project[] = [
     name: "My Personal Skills",
     description:
       "My personal agent skills for AI tools.",
-    img: "",
+    img: "https://raw.githubusercontent.com/johnidm/skills/refs/heads/main/maxresdefault.jpg",
     links: [
       { label: "GitHub", href: "https://github.com/johnidm/skills" },
     ],
