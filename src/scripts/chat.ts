@@ -3,7 +3,20 @@ type ChatElements = {
   input: HTMLInputElement;
   win: HTMLElement;
   suggest: HTMLElement;
+  clearBtn: HTMLButtonElement;
 };
+
+function clearChat(elements: ChatElements) {
+  const { win, input } = elements;
+  hideTyping();
+  const greeting = win.dataset.greeting ?? "";
+  win.replaceChildren();
+  if (greeting) {
+    addMsg(win, greeting, "bot");
+  }
+  input.value = "";
+  input.focus();
+}
 
 function addMsg(win: HTMLElement, text: string, who: "me" | "bot") {
   const msg = document.createElement("div");
@@ -72,17 +85,19 @@ export function initChat() {
   const input = document.getElementById("chatText");
   const win = document.getElementById("chatWindow");
   const suggest = document.getElementById("chatSuggest");
+  const clearBtn = document.getElementById("chatClear");
 
   if (
     !(form instanceof HTMLFormElement) ||
     !(input instanceof HTMLInputElement) ||
     !(win instanceof HTMLElement) ||
-    !(suggest instanceof HTMLElement)
+    !(suggest instanceof HTMLElement) ||
+    !(clearBtn instanceof HTMLButtonElement)
   ) {
     return;
   }
 
-  const elements: ChatElements = { form, input, win, suggest };
+  const elements: ChatElements = { form, input, win, suggest, clearBtn };
 
   form.addEventListener("submit", (e) => {
     e.preventDefault();
@@ -97,5 +112,9 @@ export function initChat() {
     if (target instanceof HTMLElement && target.classList.contains("chip")) {
       void ask(elements, target.textContent?.trim() ?? "");
     }
+  });
+
+  clearBtn.addEventListener("click", () => {
+    clearChat(elements);
   });
 }

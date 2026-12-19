@@ -5,72 +5,73 @@ import { site } from "../../data/site";
 const { chat } = site;
 ---
 
-<section class="block chat-section" id="chat">
-  <div class="wrap">
-    <SectionHeading title="Chat With Me" align="left" />
-    <div class="chat-card">
-      <div class="chat-header">
-        <div class="chat-avatar">
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            ><rect x="3" y="8" width="18" height="12" rx="3"></rect><circle
-              cx="9"
-              cy="14"
-              r="1.1"></circle><circle cx="15" cy="14" r="1.1"></circle><path
-              d="M12 8V5"></path><circle cx="12" cy="3.5" r="1.3"></circle></svg
-          >
-        </div>
-        <div class="chat-head-info">
-          <div class="nm">{chat.assistantName}</div>
-          <div class="st">
-            <span class="dot"></span> online • replies instantly
-          </div>
+<div class="chat-panel" id="chat">
+  <SectionHeading title="Chat With Me" align="left" />
+  <div class="chat-card">
+    <div class="chat-header">
+      <div class="chat-avatar">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          ><rect x="3" y="8" width="18" height="12" rx="3"></rect><circle
+            cx="9"
+            cy="14"
+            r="1.1"></circle><circle cx="15" cy="14" r="1.1"></circle><path
+            d="M12 8V5"></path><circle cx="12" cy="3.5" r="1.3"></circle></svg
+        >
+      </div>
+      <div class="chat-head-info">
+        <div class="nm">{chat.assistantName}</div>
+        <div class="st">
+          <span class="dot"></span> online • replies instantly
         </div>
       </div>
-      <div class="chat-window" id="chatWindow">
-        <div class="msg bot">
-          <div class="mini">✦</div>
-          <div class="bubble">{chat.greeting}</div>
-        </div>
-      </div>
-      <div class="chat-suggest" id="chatSuggest">
-        {
-          chat.suggestions.map((suggestion) => (
-            <button type="button" class="chip">
-              {suggestion}
-            </button>
-          ))
-        }
-      </div>
-      <form class="chat-input" id="chatForm">
-        <input
-          type="text"
-          id="chatText"
-          placeholder="Type your question..."
-          autocomplete="off"
-          aria-label="Your question"
-        />
-        <button type="submit" aria-label="Send">
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            ><line x1="22" y1="2" x2="11" y2="13"></line><polygon
-              points="22 2 15 22 11 13 2 9 22 2"></polygon></svg
-          >
-        </button>
-      </form>
+      <button type="button" class="chat-clear" id="chatClear" aria-label="Clear chat">
+        Clear
+      </button>
     </div>
+    <div class="chat-window" id="chatWindow" data-greeting={chat.greeting}>
+      <div class="msg bot">
+        <div class="mini">✦</div>
+        <div class="bubble">{chat.greeting}</div>
+      </div>
+    </div>
+    <div class="chat-suggest" id="chatSuggest">
+      {
+        chat.suggestions.map((suggestion) => (
+          <button type="button" class="chip">
+            {suggestion}
+          </button>
+        ))
+      }
+    </div>
+    <form class="chat-input" id="chatForm">
+      <input
+        type="text"
+        id="chatText"
+        placeholder="Type your question..."
+        autocomplete="off"
+        aria-label="Your question"
+      />
+      <button type="submit" aria-label="Send">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          ><line x1="22" y1="2" x2="11" y2="13"></line><polygon
+            points="22 2 15 22 11 13 2 9 22 2"></polygon></svg
+        >
+      </button>
+    </form>
   </div>
-</section>
+</div>
 
 <script>
   import { initChat } from "../../scripts/chat";
@@ -78,13 +79,18 @@ const { chat } = site;
 </script>
 
 <style>
-  .chat-section :global(h2.left) {
+  .chat-panel {
+    min-width: 0;
+  }
+  .chat-panel :global(h2.left) {
     font-size: 24px;
     color: var(--accent);
     margin-bottom: 18px;
   }
   .chat-card {
     width: 100%;
+    display: flex;
+    flex-direction: column;
     border: 1px solid var(--border);
     border-radius: 18px;
     background: var(--card);
@@ -97,6 +103,25 @@ const { chat } = site;
     padding: 14px 16px;
     border-bottom: 1px solid var(--border);
     background: var(--card-soft);
+  }
+  .chat-clear {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 6px 12px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition:
+      color 0.15s,
+      border-color 0.15s;
+  }
+  .chat-clear:hover {
+    color: var(--accent);
+    border-color: var(--accent);
   }
   .chat-avatar {
     width: 40px;
@@ -113,6 +138,8 @@ const { chat } = site;
     height: 22px;
   }
   .chat-head-info {
+    flex: 1;
+    min-width: 0;
     line-height: 1.3;
   }
   .nm {
@@ -139,8 +166,8 @@ const { chat } = site;
     display: flex;
     flex-direction: column;
     gap: 12px;
-    min-height: 0;
-    max-height: 280px;
+    min-height: 280px;
+    max-height: 360px;
     overflow-y: auto;
     background: var(--bg);
   }

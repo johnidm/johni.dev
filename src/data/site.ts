@@ -23,6 +23,8 @@ export const site = {
   footer: {
     builtBy: "Johni Douglas Marangon",
     builtByHref: "https://www.linkedin.com/in/johnidouglas/",
+    templateLabel: "GitHub repository",
+    templateHref: "https://github.com/johnidm/johni.dev",
   },
 } as const;
 

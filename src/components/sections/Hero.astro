@@ -1,5 +1,6 @@
 ---
 import { site } from "../../data/site";
+import Chat from "./Chat.astro";
 
 const { hero, email } = site;
 ---
@@ -16,29 +17,27 @@ const { hero, email } = site;
           <a class="email" href={email.href}>{email.label}</a>
         </div>
       </div>
-      <div class="right" aria-hidden="true"></div>
+      <div class="right">
+        <Chat />
+      </div>
     </div>
   </div>
 </section>
 
 <style>
   .hero {
-    padding: 48px 0 40px;
+    padding: 48px 0 28px;
   }
   .cols {
     display: grid;
     grid-template-columns: 260px minmax(0, 1fr);
     gap: 40px;
-    align-items: center;
+    align-items: start;
   }
   @media (max-width: 760px) {
     .cols {
       grid-template-columns: 1fr;
       gap: 28px;
-      align-items: start;
-    }
-    .right {
-      display: none;
     }
   }
   .photo {
@@ -93,6 +92,5 @@ const { hero, email } = site;
   }
   .right {
     min-width: 0;
-    min-height: 1px;
   }
 </style>
