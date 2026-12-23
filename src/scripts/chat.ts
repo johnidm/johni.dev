@@ -127,7 +127,7 @@ async function ask(elements: ChatElements, question: string) {
     );
   } catch {
     hideTyping();
-    addMsg(elements, "Oops, something went wrong. Please try again.", "bot");
+    addMsg(elements, "Still in development, coming soon.", "bot");
   }
 }
 
