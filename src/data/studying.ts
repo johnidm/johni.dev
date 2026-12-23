@@ -56,14 +56,18 @@ export const studyTopics: StudyTopic[] = [
   //     "Practicing clear storytelling when presenting roadmaps, demos, and incident summaries.",
   //   ],
   // },
-  // {
-  //   title: "Interview strategies to get a job",
-  //   description:
-  //     "Preparing intentionally for technical, system design, and behavioral interviews to communicate experience clearly and consistently land strong engineering roles.",
-  //   evidences: [
-  //     "Practicing structured behavioral storytelling (STAR) around real impact and ownership.",
-  //     "Running timed system design and coding drills focused on clear trade-off articulation.",
-  //     "Reviewing past interviews to refine weak spots, resume framing, and negotiation prep.",
-  //   ],
-  // },
+  {
+    title: "Interview strategies to get a job",
+    description:
+      "Preparing intentionally for technical, system design, and behavioral interviews to communicate experience clearly and consistently land strong engineering roles.",
+    evidences: [
+      {
+        text: "Documenting notes and structured answers for HR and screening interview questions:",
+        link: {
+          label: "GitHub Gist",
+          href: "https://gist.github.com/johnidm/6f91a813aef3b709564c6597d7b36f2b",
+        },
+      },
+    ],
+  },
 ];
