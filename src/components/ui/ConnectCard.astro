@@ -66,10 +66,13 @@ const { link } = Astro.props;
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    transition: border-color 0.15s;
+    transition:
+      border-color 0.16s ease,
+      background-color 0.16s ease;
   }
   .connect-card:hover {
     border-color: var(--accent);
+    background: var(--bg);
   }
   .icon {
     flex: 0 0 auto;
@@ -107,6 +110,9 @@ const { link } = Astro.props;
     color: var(--dim);
     display: grid;
     place-items: center;
+    transition:
+      color 0.16s ease,
+      transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
   }
   .external svg {
     width: 16px;
@@ -114,5 +120,11 @@ const { link } = Astro.props;
   }
   .connect-card:hover .external {
     color: var(--accent);
+    transform: translate(1px, -1px);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .connect-card:hover .external {
+      transform: none;
+    }
   }
 </style>

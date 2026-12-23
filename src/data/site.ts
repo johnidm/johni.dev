@@ -58,6 +58,14 @@ export const site = {
       { label: "AI & LLMs", question: "Tell me about his AI & LLM work" },
       { label: "Backend stack", question: "What is his backend tech stack?" },
       { label: "Experience", question: "Summarize his career experience" },
+      {
+        label: "Leadership",
+        question: "What is his experience as a tech lead and mentor?",
+      },
+      {
+        label: "Studying now",
+        question: "What is he currently studying and building?",
+      },
     ],
   },
   footer: {

@@ -7,6 +7,7 @@ type ChatElements = {
   closeBtn: HTMLButtonElement;
   form: HTMLFormElement;
   input: HTMLTextAreaElement;
+  sendBtn: HTMLButtonElement | null;
   body: HTMLElement;
   empty: HTMLElement;
   win: HTMLElement;
@@ -101,7 +102,18 @@ function hideTyping() {
   document.getElementById("typingRow")?.remove();
 }
 
+let isAsking = false;
+
+function setAsking(elements: ChatElements, asking: boolean) {
+  isAsking = asking;
+  if (elements.sendBtn) {
+    elements.sendBtn.disabled = asking;
+  }
+}
+
 async function ask(elements: ChatElements, question: string) {
+  if (isAsking) return;
+  setAsking(elements, true);
   showConversation(elements);
   addMsg(elements, question, "me");
   showTyping(elements);
@@ -128,6 +140,8 @@ async function ask(elements: ChatElements, question: string) {
   } catch {
     hideTyping();
     addMsg(elements, "Still in development, coming soon.", "bot");
+  } finally {
+    setAsking(elements, false);
   }
 }
 
@@ -169,6 +183,8 @@ export function initChat() {
     return;
   }
 
+  const sendBtn = form.querySelector(".send-btn");
+
   const elements: ChatElements = {
     trigger,
     shortcut,
@@ -178,6 +194,7 @@ export function initChat() {
     closeBtn,
     form,
     input,
+    sendBtn: sendBtn instanceof HTMLButtonElement ? sendBtn : null,
     body,
     empty,
     win,

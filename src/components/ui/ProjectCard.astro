@@ -52,17 +52,21 @@ const Tag = href ? "a" : "div";
     border-radius: var(--radius);
     text-align: left;
     min-height: 100%;
-    transition: border-color 0.15s;
+    transition:
+      border-color 0.16s ease,
+      background-color 0.16s ease;
   }
   .proj:hover {
     border-color: var(--accent);
+    background: var(--bg);
   }
   .icon {
     width: 40px;
     height: 40px;
     border-radius: 10px;
+    border: 1px solid var(--border);
     overflow: hidden;
-    background: var(--card-soft);
+    background: var(--bg);
     flex: 0 0 auto;
   }
   .icon img {
@@ -82,10 +86,24 @@ const Tag = href ? "a" : "div";
   }
   .arrow {
     font-weight: 500;
+    color: var(--dim);
+    transition:
+      color 0.16s ease,
+      transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .proj:hover .arrow {
+    color: var(--accent);
+    transform: translateX(2px);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .proj:hover .arrow {
+      transform: none;
+    }
   }
   .proj p {
     font-size: 13px;
     color: var(--muted);
-    line-height: 1.5;
+    line-height: 1.55;
+    max-width: 56ch;
   }
 </style>

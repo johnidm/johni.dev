@@ -34,6 +34,9 @@ const { job } = Astro.props;
     padding: 4px 0 24px 22px;
     position: relative;
   }
+  .job:last-child {
+    padding-bottom: 4px;
+  }
   .job::before {
     content: "";
     position: absolute;
@@ -54,27 +57,32 @@ const { job } = Astro.props;
   .company {
     font-size: 16px;
     font-weight: 700;
+    line-height: 1.35;
   }
   .range {
     font-size: 12px;
     color: var(--dim);
+    font-variant-numeric: tabular-nums;
   }
   .role {
     font-size: 14px;
     font-weight: 600;
-    margin-top: 10px;
+    margin-top: 8px;
   }
   .role-date {
     font-size: 12px;
     color: var(--dim);
+    font-variant-numeric: tabular-nums;
   }
   ul {
     list-style: none;
     margin-top: 8px;
+    max-width: 74ch;
   }
   li {
     font-size: 13px;
     color: var(--muted);
+    line-height: 1.65;
     padding-left: 18px;
     position: relative;
     margin-top: 6px;

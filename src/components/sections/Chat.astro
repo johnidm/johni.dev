@@ -1,34 +1,60 @@
 ---
 import { site } from "../../data/site";
 
-const { chat } = site;
+const { chat, footer } = site;
 ---
 
-<button
-  type="button"
-  class="chat-trigger"
-  id="chatTrigger"
-  aria-controls="chatDrawer"
-  aria-expanded="false"
-  aria-label={`Open ${chat.buttonLabel}`}
->
-  <span class="trigger-icon" aria-hidden="true">
+<div class="floating-actions">
+  <a
+    class="github-pill"
+    href={footer.sourceHref}
+    target="_blank"
+    rel="noopener"
+    aria-label="View project source on GitHub"
+    title="View source on GitHub"
+  >
     <svg
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      stroke-width="2"
+      stroke-width="1.9"
       stroke-linecap="round"
       stroke-linejoin="round"
+      aria-hidden="true"
     >
+      <path d="M9 19c-4.3 1.4-4.3-2.1-6-2.6"></path>
       <path
-        d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"
+        d="M15 21v-3.2a3 3 0 0 0-.8-2.3c2.7-.3 5.5-1.3 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.3 4.3 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12 12 0 0 0-6.4 0C6.6 2.8 5.5 3.1 5.5 3.1a4.3 4.3 0 0 0-.1 3.2A4.6 4.6 0 0 0 4.1 9.5c0 4.6 2.8 5.7 5.5 6a3 3 0 0 0-.8 2.3V21"
       ></path>
     </svg>
-  </span>
-  <span class="trigger-label">{chat.buttonLabel}</span>
-  <kbd class="trigger-kbd" id="chatShortcut">⌘J</kbd>
-</button>
+  </a>
+
+  <button
+    type="button"
+    class="chat-trigger"
+    id="chatTrigger"
+    aria-controls="chatDrawer"
+    aria-expanded="false"
+    aria-label={`Open ${chat.buttonLabel}`}
+  >
+    <span class="trigger-icon" aria-hidden="true">
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path
+          d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"
+        ></path>
+      </svg>
+    </span>
+    <span class="trigger-label">{chat.buttonLabel}</span>
+    <kbd class="trigger-kbd" id="chatShortcut">⌘J</kbd>
+  </button>
+</div>
 
 <div class="chat-backdrop" id="chatBackdrop" aria-hidden="true"></div>
 
@@ -200,14 +226,54 @@ const { chat } = site;
 </script>
 
 <style>
-  .chat-trigger {
+  .floating-actions {
     position: fixed;
     top: 18px;
     right: 20px;
     z-index: 40;
     display: inline-flex;
     align-items: center;
+    gap: 8px;
+    transition:
+      opacity 0.18s ease,
+      transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .floating-actions:has(.chat-trigger[aria-expanded="true"]) {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-4px);
+  }
+  .github-pill {
+    width: 40px;
+    height: 40px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    display: grid;
+    place-items: center;
+    box-shadow: 0 6px 20px rgba(17, 17, 17, 0.08);
+    transition:
+      transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 0.16s ease,
+      color 0.16s ease,
+      box-shadow 0.16s ease;
+  }
+  .github-pill:hover {
+    transform: translateY(-1px);
+    border-color: var(--accent);
+    color: var(--accent);
+    box-shadow: 0 8px 24px rgba(17, 17, 17, 0.12);
+  }
+  .github-pill svg {
+    width: 17px;
+    height: 17px;
+  }
+  .chat-trigger {
+    display: inline-flex;
+    align-items: center;
     gap: 9px;
+    height: 40px;
     padding: 7px 14px 7px 8px;
     border: none;
     border-radius: 999px;
@@ -217,20 +283,20 @@ const { chat } = site;
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
-    box-shadow: 0 6px 20px rgba(226, 59, 46, 0.28);
+    box-shadow: 0 6px 20px rgba(209, 50, 38, 0.26);
     transition:
-      transform 0.16s ease,
-      box-shadow 0.16s ease,
-      opacity 0.18s ease;
+      transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 0.16s ease;
   }
   .chat-trigger:hover {
     transform: translateY(-1px);
-    box-shadow: 0 8px 24px rgba(226, 59, 46, 0.36);
+    box-shadow: 0 8px 24px rgba(209, 50, 38, 0.34);
   }
-  .chat-trigger[aria-expanded="true"] {
-    opacity: 0;
-    pointer-events: none;
-    transform: translateY(-4px);
+  @media (prefers-reduced-motion: reduce) {
+    .github-pill:hover,
+    .chat-trigger:hover {
+      transform: none;
+    }
   }
   .trigger-icon {
     width: 26px;
@@ -253,7 +319,7 @@ const { chat } = site;
     margin-left: 2px;
   }
   @media (max-width: 560px) {
-    .chat-trigger {
+    .floating-actions {
       top: 14px;
       right: 14px;
     }
@@ -387,8 +453,8 @@ const { chat } = site;
     border-color: var(--accent);
   }
   .icon-btn {
-    width: 32px;
-    height: 32px;
+    width: 36px;
+    height: 36px;
     border: none;
     border-radius: 8px;
     background: transparent;
@@ -502,24 +568,30 @@ const { chat } = site;
     height: 6px;
     border-radius: 50%;
     background: var(--dim);
-    animation: bounce 1.2s infinite;
+    animation: typingPulse 1.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
   }
   :global(.typing span:nth-child(2)) {
-    animation-delay: 0.2s;
+    animation-delay: 0.18s;
   }
   :global(.typing span:nth-child(3)) {
-    animation-delay: 0.4s;
+    animation-delay: 0.36s;
   }
-  @keyframes bounce {
+  @keyframes typingPulse {
     0%,
-    60%,
+    70%,
     100% {
-      transform: translateY(0);
-      opacity: 0.45;
+      transform: scale(0.85);
+      opacity: 0.35;
     }
-    30% {
-      transform: translateY(-4px);
+    35% {
+      transform: scale(1);
       opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :global(.typing span) {
+      animation: none;
+      opacity: 0.65;
     }
   }
 
@@ -540,6 +612,7 @@ const { chat } = site;
   }
   .composer:focus-within {
     border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-soft);
   }
   .composer textarea {
     width: 100%;
@@ -551,7 +624,7 @@ const { chat } = site;
     font-family: var(--mono);
     font-size: 13.5px;
     line-height: 1.5;
-    padding: 12px 52px 12px 14px;
+    padding: 12px 54px 12px 14px;
     min-height: 76px;
     max-height: 150px;
     outline: none;
@@ -563,8 +636,8 @@ const { chat } = site;
     position: absolute;
     right: 10px;
     bottom: 10px;
-    width: 34px;
-    height: 34px;
+    width: 36px;
+    height: 36px;
     border: none;
     border-radius: 50%;
     background: var(--accent);
@@ -572,10 +645,14 @@ const { chat } = site;
     cursor: pointer;
     display: grid;
     place-items: center;
-    transition: opacity 0.15s;
+    transition: opacity 0.15s ease;
   }
-  .send-btn:hover {
+  .send-btn:hover:not(:disabled) {
     opacity: 0.88;
+  }
+  .send-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
   }
   .send-btn svg {
     width: 16px;
@@ -604,16 +681,20 @@ const { chat } = site;
     align-items: center;
     gap: 5px;
     border: none;
+    border-radius: 8px;
     background: transparent;
-    padding: 3px 4px;
+    padding: 6px 8px;
     font-family: var(--mono);
     font-size: 12px;
     color: var(--muted);
     cursor: pointer;
-    transition: color 0.15s;
+    transition:
+      color 0.15s ease,
+      background-color 0.15s ease;
   }
   .suggest-chip:hover {
     color: var(--text);
+    background: var(--card-soft);
   }
   .chip-dot {
     color: var(--accent);

@@ -98,6 +98,7 @@ The function returns a demo reply today. Replace the handler in `netlify/functio
 
 Edit the modules under `src/data/` — site copy, projects, articles, experience, and resources — without touching component markup.
 
-## Skills
+## AI Agent Skills
 
-[https://marketing-skills.com/](https://marketing-skills.com/)
+- [https://marketing-skills.com/](https://marketing-skills.com/)
+- [https://impeccable.style/](https://impeccable.style/)
