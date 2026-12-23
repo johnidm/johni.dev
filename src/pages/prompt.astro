@@ -1,0 +1,368 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Footer from "../components/sections/Footer.astro";
+import { promptPage } from "../data/prompt";
+import { site } from "../data/site";
+---
+
+<BaseLayout
+  title={promptPage.title}
+  description={promptPage.description}
+  pageType="webpage"
+  breadcrumbName="Build Prompt"
+>
+  <main class="prompt-page">
+    <div class="wrap prompt-wrap">
+      <nav class="back-nav" aria-label="Breadcrumb">
+        <a class="back-link" href="/">← Back to {site.hero.name.toLowerCase()}.dev</a>
+      </nav>
+
+      <header class="prompt-header">
+        <h1>{promptPage.heading}</h1>
+        <p class="prompt-intro">{promptPage.intro}</p>
+      </header>
+
+      <section class="linkedin-callout" aria-labelledby="linkedin-tip-title">
+        <div class="callout-head">
+          <span class="callout-icon" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <path d="M14 2v6h6"></path>
+              <path d="M16 13H8"></path>
+              <path d="M16 17H8"></path>
+              <path d="M10 9H8"></path>
+            </svg>
+          </span>
+          <h2 id="linkedin-tip-title">
+            <span class="callout-tag">{promptPage.linkedinTip.badge}:</span>{" "}
+            {promptPage.linkedinTip.title}
+          </h2>
+        </div>
+
+        <p class="callout-body">{promptPage.linkedinTip.body}</p>
+
+        <ol class="callout-steps">
+          {promptPage.linkedinTip.steps.map((step) => <li>{step}</li>)}
+        </ol>
+      </section>
+
+      <section class="prompt-section" aria-labelledby="prompt-code-title">
+        <div class="prompt-toolbar">
+          <div class="toolbar-meta">
+            <h2 id="prompt-code-title">Ready-to-use prompt</h2>
+            <span class="toolbar-hint">Paste into Antigravity, Claude Code, Cursor, Codex, or ChatGPT</span>
+          </div>
+
+          <button
+            type="button"
+            class="copy-btn"
+            id="copyPromptBtn"
+            data-copy-label={promptPage.copyLabel}
+            data-copied-label={promptPage.copiedLabel}
+          >
+            <svg
+              class="icon-copy"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <svg
+              class="icon-check"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M20 6 9 17l-5-5"></path>
+            </svg>
+            <span class="copy-label">{promptPage.copyLabel}</span>
+          </button>
+        </div>
+
+        <div class="prompt-box">
+          <pre><code id="promptText">{promptPage.promptText}</code></pre>
+        </div>
+
+        <p class="sr-only" id="copyStatus" aria-live="polite"></p>
+      </section>
+    </div>
+  </main>
+  <Footer />
+</BaseLayout>
+
+<script>
+  const btn = document.getElementById("copyPromptBtn");
+  const code = document.getElementById("promptText");
+  const status = document.getElementById("copyStatus");
+
+  if (btn instanceof HTMLButtonElement && code instanceof HTMLElement) {
+    let resetTimer: number | undefined;
+
+    btn.addEventListener("click", async () => {
+      const text = code.textContent ?? "";
+      const labelEl = btn.querySelector(".copy-label");
+      const copyLabel = btn.dataset.copyLabel ?? "Copy prompt";
+      const copiedLabel = btn.dataset.copiedLabel ?? "Copied!";
+
+      try {
+        await navigator.clipboard.writeText(text);
+        btn.classList.add("is-copied");
+        if (labelEl) labelEl.textContent = copiedLabel;
+        if (status) status.textContent = "Prompt copied to clipboard.";
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(code);
+        const sel = window.getSelection();
+        sel?.removeAllRanges();
+        sel?.addRange(range);
+        if (labelEl) labelEl.textContent = "Selected — press ⌘C / Ctrl+C";
+        if (status) status.textContent = "Prompt text selected. Press copy to copy it.";
+      }
+
+      window.clearTimeout(resetTimer);
+      resetTimer = window.setTimeout(() => {
+        btn.classList.remove("is-copied");
+        if (labelEl) labelEl.textContent = copyLabel;
+      }, 2200);
+    });
+  }
+</script>
+
+<style>
+  .prompt-page {
+    padding: 84px 0 36px;
+  }
+  .prompt-wrap {
+    max-width: 840px;
+  }
+
+  .back-nav {
+    margin-bottom: 24px;
+  }
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    transition: color 0.15s ease;
+  }
+  .back-link:hover {
+    color: var(--accent);
+  }
+
+  .prompt-header {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+  .prompt-header h1 {
+    font-size: clamp(26px, 3.6vw, 36px);
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.025em;
+    color: var(--text);
+  }
+  .prompt-intro {
+    font-size: 14.5px;
+    color: var(--muted);
+    line-height: 1.65;
+    max-width: 68ch;
+  }
+
+  .linkedin-callout {
+    padding: 22px 24px;
+    border-radius: var(--radius);
+    border: 1px solid rgba(209, 50, 38, 0.28);
+    background: var(--accent-soft);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 32px;
+  }
+  .callout-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .callout-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: var(--bg);
+    border: 1px solid rgba(209, 50, 38, 0.24);
+    color: var(--accent);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .callout-icon svg {
+    width: 15px;
+    height: 15px;
+  }
+  .callout-tag {
+    color: var(--accent);
+  }
+  .linkedin-callout h2 {
+    font-size: 16.5px;
+    font-weight: 700;
+    line-height: 1.4;
+    color: var(--text);
+  }
+  .callout-body {
+    font-size: 13.5px;
+    color: var(--text);
+    line-height: 1.65;
+    max-width: 72ch;
+  }
+  .callout-steps {
+    margin-top: 4px;
+    padding-left: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--text);
+    line-height: 1.6;
+    max-width: 72ch;
+  }
+  .callout-steps li::marker {
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  .prompt-section {
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .prompt-toolbar {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .toolbar-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .toolbar-meta h2 {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .toolbar-hint {
+    font-size: 12.5px;
+    color: var(--dim);
+  }
+
+  .copy-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--text);
+    background: var(--text);
+    color: var(--bg);
+    font-family: var(--mono);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+      opacity 0.15s ease,
+      background-color 0.15s ease,
+      border-color 0.15s ease;
+  }
+  .copy-btn:hover {
+    opacity: 0.88;
+  }
+  .copy-btn.is-copied {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .copy-btn svg {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+  }
+  .copy-btn .icon-check {
+    display: none;
+  }
+  .copy-btn.is-copied .icon-copy {
+    display: none;
+  }
+  .copy-btn.is-copied .icon-check {
+    display: block;
+  }
+
+  .prompt-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .prompt-box pre {
+    margin: 0;
+    padding: 22px 24px;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.7;
+    color: var(--text);
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  @media (max-width: 560px) {
+    .prompt-page {
+      padding: 76px 0 28px;
+    }
+    .linkedin-callout {
+      padding: 18px;
+    }
+    .prompt-box pre {
+      padding: 16px;
+      font-size: 12px;
+    }
+    .copy-btn {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+</style>

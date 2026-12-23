@@ -4,6 +4,7 @@ import { connectLinks } from "../data/connect";
 import { projects } from "../data/projects";
 import { studyTopics } from "../data/studying";
 import { experience } from "../data/experience";
+import { promptPage } from "../data/prompt";
 
 export const prerender = true;
 
@@ -30,6 +31,7 @@ export const GET: APIRoute = ({ site: astroSite }) => {
     "",
     "## Profiles & Links",
     "",
+    `- [Build Your Own Portfolio Prompt](${baseUrl}${promptPage.path}): ${promptPage.description}`,
     ...connectLinks.map((link) => `- [${link.title}](${link.href}): ${link.subtitle}`),
     "",
     "## Featured Projects",

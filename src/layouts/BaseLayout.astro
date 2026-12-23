@@ -12,12 +12,16 @@ interface Props {
   title?: string;
   description?: string;
   noindex?: boolean;
+  pageType?: "profile" | "webpage";
+  breadcrumbName?: string;
 }
 
 const {
   title = site.title,
   description = site.description,
   noindex = false,
+  pageType = "profile",
+  breadcrumbName,
 } = Astro.props;
 
 const origin = (Astro.site ?? new URL("https://johni.dev")).toString().replace(/\/$/, "");
@@ -26,57 +30,102 @@ const personImageUrl = new URL(site.hero.photo, `${origin}/`).href;
 const ogImageUrl = new URL("/og-image.png", `${origin}/`).href;
 const currentCompany = experience[0]?.company;
 
-const jsonLd = {
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "WebSite",
-      "@id": `${origin}/#website`,
-      url: `${origin}/`,
-      name: site.fullName,
-      description: site.description,
-      inLanguage: "en",
-    },
-    {
-      "@type": "ProfilePage",
-      "@id": `${origin}/#profilepage`,
-      url: canonicalUrl,
-      name: title,
-      description,
-      dateModified: site.hero.lastUpdatedIso,
-      inLanguage: "en",
-      isPartOf: { "@id": `${origin}/#website` },
-      mainEntity: { "@id": `${origin}/#person` },
-    },
-    {
-      "@type": "Person",
-      "@id": `${origin}/#person`,
-      name: site.fullName,
-      alternateName: site.hero.name,
-      jobTitle: site.jobTitle,
-      description: site.description,
-      url: `${origin}/`,
-      image: personImageUrl,
-      email: site.email.href,
-      address: {
-        "@type": "PostalAddress",
-        addressLocality: "Florianópolis",
-        addressRegion: "SC",
-        addressCountry: "BR",
-      },
-      ...(currentCompany
-        ? {
-            worksFor: {
-              "@type": "Organization",
-              name: currentCompany,
-            },
-          }
-        : {}),
-      knowsAbout: [...site.knowsAbout],
-      sameAs: connectLinks.map((link) => link.href),
-    },
-  ],
+const websiteNode = {
+  "@type": "WebSite",
+  "@id": `${origin}/#website`,
+  url: `${origin}/`,
+  name: site.fullName,
+  description: site.description,
+  inLanguage: "en",
 };
+
+const personNode = {
+  "@type": "Person",
+  "@id": `${origin}/#person`,
+  name: site.fullName,
+  alternateName: site.hero.name,
+  jobTitle: site.jobTitle,
+  description: site.description,
+  url: `${origin}/`,
+  image: personImageUrl,
+  email: site.email.href,
+  address: {
+    "@type": "PostalAddress",
+    addressLocality: "Florianópolis",
+    addressRegion: "SC",
+    addressCountry: "BR",
+  },
+  ...(currentCompany
+    ? {
+        worksFor: {
+          "@type": "Organization",
+          name: currentCompany,
+        },
+      }
+    : {}),
+  knowsAbout: [...site.knowsAbout],
+  sameAs: connectLinks.map((link) => link.href),
+};
+
+const jsonLd =
+  pageType === "profile"
+    ? {
+        "@context": "https://schema.org",
+        "@graph": [
+          websiteNode,
+          {
+            "@type": "ProfilePage",
+            "@id": `${origin}/#profilepage`,
+            url: canonicalUrl,
+            name: title,
+            description,
+            dateModified: site.hero.lastUpdatedIso,
+            inLanguage: "en",
+            isPartOf: { "@id": `${origin}/#website` },
+            mainEntity: { "@id": `${origin}/#person` },
+          },
+          personNode,
+        ],
+      }
+    : {
+        "@context": "https://schema.org",
+        "@graph": [
+          websiteNode,
+          {
+            "@type": "WebPage",
+            "@id": `${canonicalUrl}#webpage`,
+            url: canonicalUrl,
+            name: title,
+            description,
+            dateModified: site.hero.lastUpdatedIso,
+            inLanguage: "en",
+            isPartOf: { "@id": `${origin}/#website` },
+            author: { "@id": `${origin}/#person` },
+          },
+          ...(breadcrumbName
+            ? [
+                {
+                  "@type": "BreadcrumbList",
+                  itemListElement: [
+                    {
+                      "@type": "ListItem",
+                      position: 1,
+                      name: site.fullName,
+                      item: `${origin}/`,
+                    },
+                    {
+                      "@type": "ListItem",
+                      position: 2,
+                      name: breadcrumbName,
+                      item: canonicalUrl,
+                    },
+                  ],
+                },
+              ]
+            : []),
+          personNode,
+        ],
+      };
 ---
 
 <!doctype html>
@@ -100,7 +149,7 @@ const jsonLd = {
       title="LLMs.txt — Machine-readable portfolio summary"
     />
 
-    <meta property="og:type" content={noindex ? "website" : "profile"} />
+    <meta property="og:type" content={noindex || pageType !== "profile" ? "website" : "profile"} />
     <meta property="og:site_name" content={site.fullName} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />

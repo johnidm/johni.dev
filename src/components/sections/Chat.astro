@@ -2,9 +2,31 @@
 import { site } from "../../data/site";
 
 const { chat, footer } = site;
+const isPromptPage = Astro.url.pathname.replace(/\/$/, "") === "/prompt";
 ---
 
 <div class="floating-actions">
+  <a
+    class:list={["action-pill", { "is-active": isPromptPage }]}
+    href="/prompt"
+    aria-current={isPromptPage ? "page" : undefined}
+    title="Copy the AI prompt to build your own portfolio"
+  >
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.9"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <polyline points="4 17 10 11 4 5"></polyline>
+      <line x1="12" y1="19" x2="20" y2="19"></line>
+    </svg>
+    <span class="action-pill-label">Prompt</span>
+  </a>
+
   <a
     class="github-pill"
     href={footer.sourceHref}
@@ -243,6 +265,44 @@ const { chat, footer } = site;
     pointer-events: none;
     transform: translateY(-4px);
   }
+  .action-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 40px;
+    padding: 0 13px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12.5px;
+    font-weight: 600;
+    box-shadow: 0 6px 20px rgba(17, 17, 17, 0.08);
+    transition:
+      transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 0.16s ease,
+      color 0.16s ease,
+      background-color 0.16s ease,
+      box-shadow 0.16s ease;
+  }
+  .action-pill:hover,
+  .action-pill.is-active {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .action-pill:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 24px rgba(17, 17, 17, 0.12);
+  }
+  .action-pill.is-active {
+    background: var(--accent-soft);
+  }
+  .action-pill svg {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+  }
   .github-pill {
     width: 40px;
     height: 40px;
@@ -293,6 +353,7 @@ const { chat, footer } = site;
     box-shadow: 0 8px 24px rgba(209, 50, 38, 0.34);
   }
   @media (prefers-reduced-motion: reduce) {
+    .action-pill:hover,
     .github-pill:hover,
     .chat-trigger:hover {
       transform: none;
