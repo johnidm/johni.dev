@@ -2,6 +2,12 @@
 
 Portfolio site built with [Astro](https://astro.build), ready to deploy on [Netlify](https://www.netlify.com).
 
+Live site: [johni.dev](https://johni.dev/)
+
+[![johni.dev portfolio tour](./docs/portfolio-demo.gif)](./docs/portfolio-demo.mp4)
+
+<sub>Scroll tour of the live site. [Watch the full-quality MP4](./docs/portfolio-demo.mp4).</sub>
+
 Source design: [`portfolio-template.html`](./portfolio-template.html).
 
 ## Requirements

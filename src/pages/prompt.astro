@@ -1,7 +1,7 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Footer from "../components/sections/Footer.astro";
-import { promptPage } from "../data/prompt";
+import { colorPalettes, promptPage } from "../data/prompt";
 import { site } from "../data/site";
 ---
 
@@ -53,79 +53,132 @@ import { site } from "../data/site";
         </ol>
       </section>
 
-      <section class="prompt-section" aria-labelledby="prompt-code-title">
-        <div class="prompt-toolbar">
-          <div class="toolbar-meta">
-            <h2 id="prompt-code-title">Ready-to-use prompt</h2>
-            <span class="toolbar-hint">Paste into Antigravity, Claude Code, Cursor, Codex, or ChatGPT</span>
-          </div>
+      <div class="prompt-steps">
+        {
+          promptPage.steps.map((step) => {
+            const titleId = `prompt-title-${step.id}`;
+            const codeId = `prompt-code-${step.id}`;
+            return (
+              <section class="prompt-section" id={step.id} aria-labelledby={titleId}>
+                <div class="prompt-toolbar">
+                  <div class="toolbar-meta">
+                    <h2 id={titleId}>{step.title}</h2>
+                    <span class="toolbar-hint">{step.hint}</span>
+                  </div>
 
-          <button
-            type="button"
-            class="copy-btn"
-            id="copyPromptBtn"
-            data-copy-label={promptPage.copyLabel}
-            data-copied-label={promptPage.copiedLabel}
-          >
-            <svg
-              class="icon-copy"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-            </svg>
-            <svg
-              class="icon-check"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M20 6 9 17l-5-5"></path>
-            </svg>
-            <span class="copy-label">{promptPage.copyLabel}</span>
-          </button>
-        </div>
+                  <button
+                    type="button"
+                    class="copy-btn"
+                    data-copy-target={codeId}
+                    data-step-title={step.title}
+                    data-copy-label={promptPage.copyLabel}
+                    data-copied-label={promptPage.copiedLabel}
+                  >
+                    <svg
+                      class="icon-copy"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                    </svg>
+                    <svg
+                      class="icon-check"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M20 6 9 17l-5-5"></path>
+                    </svg>
+                    <span class="copy-label">{promptPage.copyLabel}</span>
+                  </button>
+                </div>
 
-        <div class="prompt-box">
-          <pre><code id="promptText">{promptPage.promptText}</code></pre>
-        </div>
+                {step.showPalettes && (
+                  <div class="palette-grid" aria-label="Eight color palette options included in Step 2">
+                    {colorPalettes.map((palette) => (
+                      <article class="palette-card">
+                        <div class="palette-head">
+                          <h3>
+                            <span class="palette-num">{palette.number}.</span>{" "}
+                            {palette.name}
+                          </h3>
+                          <span class="palette-mode">{palette.mode}</span>
+                        </div>
+                        <div class="swatches" aria-hidden="true">
+                          <span
+                            class="swatch"
+                            style={`background:${palette.tokens.bg}`}
+                            title={`Background ${palette.tokens.bg}`}
+                          />
+                          <span
+                            class="swatch"
+                            style={`background:${palette.tokens.card}`}
+                            title={`Card ${palette.tokens.card}`}
+                          />
+                          <span
+                            class="swatch"
+                            style={`background:${palette.tokens.text}`}
+                            title={`Text ${palette.tokens.text}`}
+                          />
+                          <span
+                            class="swatch"
+                            style={`background:${palette.tokens.accent}`}
+                            title={`Accent ${palette.tokens.accent}`}
+                          />
+                        </div>
+                        <p class="palette-desc">{palette.description}</p>
+                      </article>
+                    ))}
+                  </div>
+                )}
 
-        <p class="sr-only" id="copyStatus" aria-live="polite"></p>
-      </section>
+                <div class="prompt-box">
+                  <pre><code id={codeId}>{step.promptText}</code></pre>
+                </div>
+              </section>
+            );
+          })
+        }
+      </div>
+
+      <p class="sr-only" id="copyStatus" aria-live="polite"></p>
     </div>
   </main>
   <Footer />
 </BaseLayout>
 
 <script>
-  const btn = document.getElementById("copyPromptBtn");
-  const code = document.getElementById("promptText");
   const status = document.getElementById("copyStatus");
+  const buttons = document.querySelectorAll<HTMLButtonElement>("[data-copy-target]");
+  const timers = new WeakMap<HTMLButtonElement, number>();
 
-  if (btn instanceof HTMLButtonElement && code instanceof HTMLElement) {
-    let resetTimer: number | undefined;
-
+  buttons.forEach((btn) => {
     btn.addEventListener("click", async () => {
+      const targetId = btn.dataset.copyTarget;
+      const code = targetId ? document.getElementById(targetId) : null;
+      if (!(code instanceof HTMLElement)) return;
+
       const text = code.textContent ?? "";
       const labelEl = btn.querySelector(".copy-label");
       const copyLabel = btn.dataset.copyLabel ?? "Copy prompt";
       const copiedLabel = btn.dataset.copiedLabel ?? "Copied!";
+      const stepTitle = btn.dataset.stepTitle ?? "Prompt";
 
       try {
         await navigator.clipboard.writeText(text);
         btn.classList.add("is-copied");
         if (labelEl) labelEl.textContent = copiedLabel;
-        if (status) status.textContent = "Prompt copied to clipboard.";
+        if (status) status.textContent = `${stepTitle} copied to clipboard.`;
       } catch {
         const range = document.createRange();
         range.selectNodeContents(code);
@@ -133,16 +186,22 @@ import { site } from "../data/site";
         sel?.removeAllRanges();
         sel?.addRange(range);
         if (labelEl) labelEl.textContent = "Selected — press ⌘C / Ctrl+C";
-        if (status) status.textContent = "Prompt text selected. Press copy to copy it.";
+        if (status) {
+          status.textContent = `${stepTitle} selected. Press copy to copy it.`;
+        }
       }
 
-      window.clearTimeout(resetTimer);
-      resetTimer = window.setTimeout(() => {
-        btn.classList.remove("is-copied");
-        if (labelEl) labelEl.textContent = copyLabel;
-      }, 2200);
+      const prevTimer = timers.get(btn);
+      if (prevTimer) window.clearTimeout(prevTimer);
+      timers.set(
+        btn,
+        window.setTimeout(() => {
+          btn.classList.remove("is-copied");
+          if (labelEl) labelEl.textContent = copyLabel;
+        }, 2200),
+      );
     });
-  }
+  });
 </script>
 
 <style>
@@ -197,7 +256,7 @@ import { site } from "../data/site";
     display: flex;
     flex-direction: column;
     gap: 10px;
-    margin-bottom: 32px;
+    margin-bottom: 36px;
   }
   .callout-head {
     display: flex;
@@ -251,11 +310,17 @@ import { site } from "../data/site";
     font-weight: 700;
   }
 
+  .prompt-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 44px;
+  }
+
   .prompt-section {
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 16px;
   }
   .prompt-toolbar {
     display: flex;
@@ -267,7 +332,7 @@ import { site } from "../data/site";
   .toolbar-meta {
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 4px;
   }
   .toolbar-meta h2 {
     font-size: 18px;
@@ -277,6 +342,62 @@ import { site } from "../data/site";
   .toolbar-hint {
     font-size: 12.5px;
     color: var(--dim);
+  }
+
+  .palette-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .palette-card {
+    padding: 16px 18px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .palette-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .palette-head h3 {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.35;
+  }
+  .palette-num {
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+  .palette-mode {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--dim);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    flex-shrink: 0;
+  }
+  .swatches {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .swatch {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    border: 1px solid rgba(17, 17, 17, 0.14);
+    flex-shrink: 0;
+  }
+  .palette-desc {
+    font-size: 12.5px;
+    color: var(--muted);
+    line-height: 1.55;
   }
 
   .copy-btn {
@@ -347,6 +468,12 @@ import { site } from "../data/site";
     clip: rect(0, 0, 0, 0);
     white-space: nowrap;
     border: 0;
+  }
+
+  @media (max-width: 640px) {
+    .palette-grid {
+      grid-template-columns: 1fr;
+    }
   }
 
   @media (max-width: 560px) {
