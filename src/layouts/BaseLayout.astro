@@ -4,6 +4,7 @@ import "@fontsource/jetbrains-mono/500.css";
 import "@fontsource/jetbrains-mono/700.css";
 import "../styles/global.css";
 import { site } from "../data/site";
+import Chat from "../components/sections/Chat.astro";
 
 interface Props {
   title?: string;
@@ -26,5 +27,6 @@ const { title = site.title, description = site.description } = Astro.props;
   </head>
   <body>
     <slot />
+    <Chat />
   </body>
 </html>

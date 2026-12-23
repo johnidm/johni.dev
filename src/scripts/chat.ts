@@ -1,49 +1,100 @@
 type ChatElements = {
+  trigger: HTMLButtonElement;
+  shortcut: HTMLElement | null;
+  backdrop: HTMLElement;
+  drawer: HTMLElement;
+  expandBtn: HTMLButtonElement | null;
+  closeBtn: HTMLButtonElement;
   form: HTMLFormElement;
-  input: HTMLInputElement;
+  input: HTMLTextAreaElement;
+  body: HTMLElement;
+  empty: HTMLElement;
   win: HTMLElement;
   suggest: HTMLElement;
   clearBtn: HTMLButtonElement;
 };
 
-function clearChat(elements: ChatElements) {
-  const { win, input } = elements;
-  hideTyping();
-  const greeting = win.dataset.greeting ?? "";
-  win.replaceChildren();
-  if (greeting) {
-    addMsg(win, greeting, "bot");
+function scrollToBottom(body: HTMLElement) {
+  body.scrollTop = body.scrollHeight;
+}
+
+function setDrawerOpen(elements: ChatElements, open: boolean) {
+  const { trigger, backdrop, drawer, input } = elements;
+  if (!open) {
+    trigger.focus();
   }
+  drawer.inert = !open;
+  drawer.classList.toggle("is-open", open);
+  backdrop.classList.toggle("is-open", open);
+  drawer.setAttribute("aria-hidden", String(!open));
+  backdrop.setAttribute("aria-hidden", String(!open));
+  trigger.setAttribute("aria-expanded", String(open));
+
+  if (open) {
+    window.setTimeout(() => input.focus(), 80);
+  }
+}
+
+function isDrawerOpen(elements: ChatElements) {
+  return elements.drawer.classList.contains("is-open");
+}
+
+function showConversation(elements: ChatElements) {
+  elements.empty.hidden = true;
+  elements.win.hidden = false;
+  elements.clearBtn.hidden = false;
+}
+
+function clearChat(elements: ChatElements) {
+  const { win, empty, clearBtn, input } = elements;
+  hideTyping();
+  win.replaceChildren();
+  win.hidden = true;
+  empty.hidden = false;
+  clearBtn.hidden = true;
   input.value = "";
   input.focus();
 }
 
-function addMsg(win: HTMLElement, text: string, who: "me" | "bot") {
+function addMsg(elements: ChatElements, text: string, who: "me" | "bot") {
+  const { win, body } = elements;
   const msg = document.createElement("div");
   msg.className = `msg ${who}`;
 
-  const mini = document.createElement("div");
-  mini.className = "mini";
-  mini.textContent = who === "bot" ? "✦" : "🙂";
+  const role = document.createElement("div");
+  role.className = "msg-role";
+  role.textContent =
+    who === "bot" ? (win.dataset.assistant ?? "johni.ai") : "you";
 
-  const bubble = document.createElement("div");
-  bubble.className = "bubble";
-  bubble.textContent = text;
+  const content = document.createElement("div");
+  content.className = "msg-content";
+  content.textContent = text;
 
-  msg.appendChild(mini);
-  msg.appendChild(bubble);
+  msg.appendChild(role);
+  msg.appendChild(content);
   win.appendChild(msg);
-  win.scrollTop = win.scrollHeight;
+  scrollToBottom(body);
 }
 
-function showTyping(win: HTMLElement) {
+function showTyping(elements: ChatElements) {
+  const { win, body } = elements;
+  hideTyping();
   const msg = document.createElement("div");
   msg.className = "msg bot";
   msg.id = "typingRow";
-  msg.innerHTML =
-    '<div class="mini">✦</div><div class="bubble"><div class="typing"><span></span><span></span><span></span></div></div>';
+
+  const role = document.createElement("div");
+  role.className = "msg-role";
+  role.textContent = win.dataset.assistant ?? "johni.ai";
+
+  const typing = document.createElement("div");
+  typing.className = "typing";
+  typing.innerHTML = "<span></span><span></span><span></span>";
+
+  msg.appendChild(role);
+  msg.appendChild(typing);
   win.appendChild(msg);
-  win.scrollTop = win.scrollHeight;
+  scrollToBottom(body);
 }
 
 function hideTyping() {
@@ -51,9 +102,9 @@ function hideTyping() {
 }
 
 async function ask(elements: ChatElements, question: string) {
-  const { win } = elements;
-  addMsg(win, question, "me");
-  showTyping(win);
+  showConversation(elements);
+  addMsg(elements, question, "me");
+  showTyping(elements);
 
   try {
     const res = await fetch("/.netlify/functions/chat", {
@@ -69,27 +120,48 @@ async function ask(elements: ChatElements, question: string) {
     const data = (await res.json()) as { answer?: string };
     hideTyping();
     addMsg(
-      win,
+      elements,
       data.answer ??
         "(demo) The RAG assistant answer, based on the portfolio content, goes here.",
       "bot",
     );
   } catch {
     hideTyping();
-    addMsg(win, "Oops, something went wrong. Please try again.", "bot");
+    addMsg(elements, "Oops, something went wrong. Please try again.", "bot");
   }
 }
 
+function submitInput(elements: ChatElements) {
+  const msg = elements.input.value.trim();
+  if (!msg) return;
+  elements.input.value = "";
+  void ask(elements, msg);
+}
+
 export function initChat() {
+  const trigger = document.getElementById("chatTrigger");
+  const shortcut = document.getElementById("chatShortcut");
+  const backdrop = document.getElementById("chatBackdrop");
+  const drawer = document.getElementById("chatDrawer");
+  const expandBtn = document.getElementById("chatExpand");
+  const closeBtn = document.getElementById("chatClose");
   const form = document.getElementById("chatForm");
   const input = document.getElementById("chatText");
+  const body = document.getElementById("chatBody");
+  const empty = document.getElementById("chatEmpty");
   const win = document.getElementById("chatWindow");
   const suggest = document.getElementById("chatSuggest");
   const clearBtn = document.getElementById("chatClear");
 
   if (
+    !(trigger instanceof HTMLButtonElement) ||
+    !(backdrop instanceof HTMLElement) ||
+    !(drawer instanceof HTMLElement) ||
+    !(closeBtn instanceof HTMLButtonElement) ||
     !(form instanceof HTMLFormElement) ||
-    !(input instanceof HTMLInputElement) ||
+    !(input instanceof HTMLTextAreaElement) ||
+    !(body instanceof HTMLElement) ||
+    !(empty instanceof HTMLElement) ||
     !(win instanceof HTMLElement) ||
     !(suggest instanceof HTMLElement) ||
     !(clearBtn instanceof HTMLButtonElement)
@@ -97,20 +169,81 @@ export function initChat() {
     return;
   }
 
-  const elements: ChatElements = { form, input, win, suggest, clearBtn };
+  const elements: ChatElements = {
+    trigger,
+    shortcut,
+    backdrop,
+    drawer,
+    expandBtn: expandBtn instanceof HTMLButtonElement ? expandBtn : null,
+    closeBtn,
+    form,
+    input,
+    body,
+    empty,
+    win,
+    suggest,
+    clearBtn,
+  };
+
+  if (shortcut && !/Mac|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+    shortcut.textContent = "Ctrl+J";
+  }
+
+  trigger.addEventListener("click", () => {
+    setDrawerOpen(elements, true);
+  });
+
+  closeBtn.addEventListener("click", () => {
+    setDrawerOpen(elements, false);
+  });
+
+  backdrop.addEventListener("click", () => {
+    setDrawerOpen(elements, false);
+  });
+
+  elements.expandBtn?.addEventListener("click", () => {
+    const expanded = drawer.classList.toggle("is-expanded");
+    elements.expandBtn?.setAttribute("aria-pressed", String(expanded));
+    elements.expandBtn?.setAttribute(
+      "aria-label",
+      expanded ? "Collapse sidebar width" : "Expand sidebar",
+    );
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "j") {
+      e.preventDefault();
+      setDrawerOpen(elements, !isDrawerOpen(elements));
+      return;
+    }
+    if (e.key === "Escape" && isDrawerOpen(elements)) {
+      e.preventDefault();
+      setDrawerOpen(elements, false);
+    }
+  });
 
   form.addEventListener("submit", (e) => {
     e.preventDefault();
-    const msg = input.value.trim();
-    if (!msg) return;
-    input.value = "";
-    void ask(elements, msg);
+    submitInput(elements);
+  });
+
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      submitInput(elements);
+    }
   });
 
   suggest.addEventListener("click", (e) => {
     const target = e.target;
-    if (target instanceof HTMLElement && target.classList.contains("chip")) {
-      void ask(elements, target.textContent?.trim() ?? "");
+    if (!(target instanceof HTMLElement)) return;
+    const chip = target.closest(".suggest-chip");
+    const question =
+      chip instanceof HTMLElement
+        ? chip.dataset.question?.trim() || chip.textContent?.trim()
+        : "";
+    if (question) {
+      void ask(elements, question);
     }
   });
 

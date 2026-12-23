@@ -5,19 +5,37 @@ export const site = {
     intro: "Hi! I'm",
     name: "Johni",
     years: "software engineer since 2008 👨‍💻",
+    photo: "",
+    leadBefore: "Software Engineer with ",
+    leadHighlight: "18+ years of experience",
+    leadAfter:
+      " building scalable backend systems, full-stack products, and AI-powered platforms.",
+    highlights: [
+      "Hands-on across backend modernization, cloud infrastructure, web & mobile apps, and AI agents.",
+      "Experience spanning legal, government, proptech, agriculture, retail, and enterprise platforms.",
+      "Passionate about moving between code, architecture decisions, and helping teams ship with clarity.",
+    ],
+    location: "Based in Florianópolis, Brazil 🇧🇷",
+    lastUpdated: "Dec 23, 2026",
   },
   email: {
     label: "johni.douglas.marangon@gmail.com",
     href: "mailto:johni.douglas.marangon@gmail.com",
   },
   chat: {
-    assistantName: "Your Name's Assistant",
+    buttonLabel: "Chat With Me",
+    assistantName: "Johni AI",
+    headline: "Hi! How can I help?",
     greeting:
-      "Hi! 👋 I'm Your Name's assistant. Ask about their experience, projects or tech stack.",
+      "Ask about Johni's 18+ years in backend engineering, AI/LLM systems, architecture, or projects.",
+    placeholder: "Ask about experience, projects, or stack...",
+    disclaimer: "AI-generated content may be inaccurate.",
+    suggestionsLabel: "Suggested questions — click to run",
     suggestions: [
-      "What projects has he built?",
-      "Does he have backend experience?",
-      "What technologies does he know?",
+      { label: "Projects", question: "What projects has he built?" },
+      { label: "AI & LLMs", question: "Tell me about his AI & LLM work" },
+      { label: "Backend stack", question: "What is his backend tech stack?" },
+      { label: "Experience", question: "Summarize his career experience" },
     ],
   },
   footer: {
