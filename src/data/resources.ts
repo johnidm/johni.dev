@@ -18,6 +18,6 @@ export const resources: Resource[] = [
 ];
 
 export const resourceDisclosures = [
-  "I'm a customer of <strong>all</strong> of them: I paid, used and liked each one. In my opinion, they're the best in their niche.",
   "The links above are affiliate links: if you buy through them, I earn a commission — at no extra cost to you.",
+  "I'm a customer of <strong>all</strong> of them: I paid, used and liked each one. In my opinion, they're the best in their niche.",
 ] as const;

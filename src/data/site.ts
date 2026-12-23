@@ -21,10 +21,12 @@ export const site = {
     ],
   },
   footer: {
-    builtBy: "Johni Douglas Marangon",
+    builtByLabel: "Johni Douglas Marangon",
     builtByHref: "https://www.linkedin.com/in/johnidouglas/",
-    templateLabel: "GitHub repository",
-    templateHref: "https://github.com/johnidm/johni.dev",
+    inspiredByLabel: "Yudi Ganeko",
+    inspiredByHref: "https://yudiganeko.com/",
+    sourceLabel: "GitHub",
+    sourceHref: "https://github.com/johnidm/johni.dev",
   },
 } as const;
 

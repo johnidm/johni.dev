@@ -14,7 +14,7 @@ export type Project = {
 
 export const github = {
   href: "https://github.com/johnidm/",
-  label: "my GitHub",
+  label: "GitHub",
 } as const;
 
 export const projects: Project[] = [
