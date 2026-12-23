@@ -8,7 +8,7 @@ const isPromptPage = Astro.url.pathname.replace(/\/$/, "") === "/prompt";
 <div class="floating-actions">
   <a
     class:list={["action-pill", { "is-active": isPromptPage }]}
-    href="/prompt"
+    href="/prompt/"
     aria-current={isPromptPage ? "page" : undefined}
     title="Copy the AI prompt to build your own portfolio"
   >

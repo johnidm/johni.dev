@@ -1,5 +1,5 @@
 export const promptPage = {
-  path: "/prompt",
+  path: "/prompt/",
   title: "Build Your Own Portfolio Prompt — Johni Douglas Marangon",
   description:
     "Copy-paste AI prompt to recreate the johni.dev developer portfolio in Astro with your own experience, projects, skills, and LinkedIn PDF export.",

@@ -14,7 +14,7 @@ export const GET: APIRoute = ({ site: astroSite }) => {
     <lastmod>${lastmod}</lastmod>
   </url>
   <url>
-    <loc>${baseUrl}/prompt</loc>
+    <loc>${baseUrl}/prompt/</loc>
     <lastmod>${lastmod}</lastmod>
   </url>
 </urlset>
