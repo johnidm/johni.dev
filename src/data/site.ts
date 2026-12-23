@@ -5,7 +5,7 @@ export const site = {
     intro: "Hi! I'm",
     name: "Johni",
     years: "software engineer since 2008 👨‍💻",
-    photo: "",
+    photo: "/johni.jpg",
     leadBefore: "Software Engineer with ",
     leadHighlight: "18+ years of experience",
     leadAfter:
@@ -24,7 +24,7 @@ export const site = {
   },
   chat: {
     buttonLabel: "Chat With Me",
-    assistantName: "Johni AI",
+    assistantName: "Johni",
     headline: "Hi! How can I help?",
     greeting:
       "Ask about Johni's 18+ years in backend engineering, AI/LLM systems, architecture, or projects.",

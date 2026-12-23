@@ -193,6 +193,12 @@ export function initChat() {
     setDrawerOpen(elements, true);
   });
 
+  document.querySelectorAll("[data-open-chat]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      setDrawerOpen(elements, true);
+    });
+  });
+
   closeBtn.addEventListener("click", () => {
     setDrawerOpen(elements, false);
   });

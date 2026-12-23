@@ -1,40 +1,65 @@
 ---
 import { site } from "../../data/site";
 
-const { hero, email } = site;
+const { hero, email, chat } = site;
 ---
 
 <section class="hero">
   <div class="wrap">
     <div class="hero-grid">
-      <div class="hero-profile">
-        <div class="photo">
-          {
-            hero.photo ? (
-              <img src={hero.photo} alt={hero.name} />
-            ) : (
-              <span>your photo</span>
-            )
-          }
+      <div class="hero-media">
+        <div class="photo-frame">
+          <div class="photo">
+            {
+              hero.photo ? (
+                <img src={hero.photo} alt={hero.name} />
+              ) : (
+                <span>your photo</span>
+              )
+            }
+          </div>
         </div>
-        <div class="caption">
-          <div class="intro">{hero.intro}</div>
-          <h1>{hero.name}<span class="cursor">|</span></h1>
+        <div class="media-meta">
           <div class="years">{hero.years}</div>
-          <a class="email" href={email.href}>{email.label}</a>
+          <div class="location">{hero.location}</div>
         </div>
       </div>
 
-      <div class="hero-bio">
+      <div class="hero-content">
+        <div class="hero-heading">
+          <span class="intro">{hero.intro}</span>
+          <h1>{hero.name}<span class="cursor">|</span></h1>
+        </div>
+
         <p class="lead">
-          {hero.leadBefore}<span class="accent">{hero.leadHighlight}</span>{hero.leadAfter}
+          {hero.leadBefore}{hero.leadHighlight}{hero.leadAfter}
         </p>
 
         <ul class="highlights" aria-label="Summary highlights">
           {hero.highlights.map((item) => <li>{item}</li>)}
         </ul>
 
-        <p class="meta">{hero.location}</p>
+        <div class="hero-actions">
+          <a class="btn-primary" href={email.href}>
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.9"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+              <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+            </svg>
+            <span>{email.label}</span>
+          </a>
+          <button type="button" class="btn-secondary" data-open-chat>
+            <span class="btn-dot" aria-hidden="true"></span>
+            <span>Ask to {chat.assistantName}</span>
+          </button>
+        </div>
 
         {
           hero.lastUpdated && (
@@ -43,33 +68,44 @@ const { hero, email } = site;
         }
       </div>
     </div>
+
+    <div class="hero-divider" aria-hidden="true"></div>
   </div>
 </section>
 
 <style>
   .hero {
-    padding: 68px 0 36px;
+    padding: 76px 0 12px;
   }
   .hero-grid {
     display: grid;
-    grid-template-columns: 270px minmax(0, 1fr);
-    gap: 56px;
+    grid-template-columns: 280px minmax(0, 1fr);
+    gap: 64px;
     align-items: center;
   }
-  .hero-profile {
+
+  .hero-media {
     display: flex;
     flex-direction: column;
     align-items: center;
+    gap: 16px;
+  }
+  .photo-frame {
+    width: 100%;
+    padding: 8px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    box-shadow: 0 16px 40px rgba(17, 17, 17, 0.06);
   }
   .photo {
     width: 100%;
     aspect-ratio: 1 / 1.12;
-    border-radius: 20px;
-    background: linear-gradient(160deg, #d8cfc0, #b7ab96);
-    box-shadow: 0 14px 36px rgba(17, 17, 17, 0.08);
+    border-radius: 16px;
+    background: linear-gradient(155deg, #dcd4c6, #b7ab96);
     display: grid;
     place-items: center;
-    color: #fff9;
+    color: #fffb;
     font-size: 13px;
     overflow: hidden;
   }
@@ -79,19 +115,45 @@ const { hero, email } = site;
     object-fit: cover;
     display: block;
   }
-  .caption {
+  .media-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
     text-align: center;
-    margin-top: 18px;
+  }
+  .years {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+  }
+  .location {
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
+  .hero-content {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 22px;
+    min-width: 0;
+  }
+  .hero-heading {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
   }
   .intro {
-    color: var(--muted);
     font-size: 14px;
+    color: var(--muted);
   }
-  .caption h1 {
-    font-size: 30px;
+  .hero-heading h1 {
+    font-size: clamp(36px, 4.8vw, 48px);
     font-weight: 700;
-    letter-spacing: -0.02em;
-    margin: 4px 0 2px;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    color: var(--text);
   }
   .cursor {
     color: var(--accent);
@@ -103,44 +165,20 @@ const { hero, email } = site;
       opacity: 0;
     }
   }
-  .years {
-    color: var(--muted);
-    font-size: 14px;
-  }
-  .email {
-    display: inline-block;
-    margin-top: 10px;
-    color: var(--accent);
-    font-size: 13.5px;
-    font-weight: 500;
-    text-decoration: none;
-  }
-  .email:hover {
-    text-decoration: underline;
+
+  .lead {
+    font-size: 16px;
+    line-height: 1.7;
+    color: var(--text);
+    max-width: 60ch;
   }
 
-  .hero-bio {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-    min-width: 0;
-    text-align: left;
-  }
-  .lead {
-    font-size: 18px;
-    font-weight: 500;
-    line-height: 1.65;
-    color: var(--text);
-    letter-spacing: -0.01em;
-  }
-  .lead .accent {
-    font-weight: 700;
-  }
   .highlights {
     list-style: none;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 9px;
+    max-width: 62ch;
   }
   .highlights li {
     font-size: 13.5px;
@@ -155,38 +193,106 @@ const { hero, email } = site;
     left: 0;
     color: var(--accent);
   }
-  .meta {
-    font-size: 13px;
-    color: var(--muted);
-    line-height: 1.65;
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding-top: 2px;
   }
+  .btn-primary,
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border-radius: 12px;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    font-weight: 500;
+    line-height: 1.2;
+    cursor: pointer;
+    transition:
+      border-color 0.15s ease,
+      background-color 0.15s ease,
+      opacity 0.15s ease;
+  }
+  .btn-primary {
+    background: var(--text);
+    color: var(--bg);
+    border: 1px solid var(--text);
+  }
+  .btn-primary:hover {
+    opacity: 0.86;
+  }
+  .btn-primary svg {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+  }
+  .btn-secondary {
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover {
+    border-color: var(--accent);
+    background: var(--bg);
+  }
+  .btn-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #35c46a;
+    flex-shrink: 0;
+  }
+
   .last-updated {
     font-size: 12px;
     color: var(--dim);
-    margin-top: -8px;
+    margin-top: -6px;
   }
 
-  @media (max-width: 780px) {
+  .hero-divider {
+    height: 1px;
+    background: var(--border);
+    margin-top: 48px;
+  }
+
+  @media (max-width: 820px) {
     .hero {
-      padding: 76px 0 28px;
+      padding: 76px 0 8px;
     }
     .hero-grid {
       grid-template-columns: 1fr;
       gap: 32px;
     }
-    .photo {
+    .photo-frame {
       width: 220px;
     }
-    .hero-bio {
+    .hero-content {
       align-items: center;
       text-align: center;
+      gap: 18px;
+    }
+    .hero-heading {
+      align-items: center;
     }
     .highlights {
       text-align: left;
-      max-width: 52ch;
     }
-    .lead {
-      font-size: 16px;
+    .hero-actions {
+      justify-content: center;
+    }
+    .hero-divider {
+      margin-top: 36px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cursor {
+      animation: none;
     }
   }
 </style>
