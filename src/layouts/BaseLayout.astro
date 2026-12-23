@@ -1,17 +1,82 @@
 ---
-import "@fontsource/jetbrains-mono/400.css";
-import "@fontsource/jetbrains-mono/500.css";
-import "@fontsource/jetbrains-mono/700.css";
+import "@fontsource/jetbrains-mono/latin-400.css";
+import "@fontsource/jetbrains-mono/latin-500.css";
+import "@fontsource/jetbrains-mono/latin-700.css";
 import "../styles/global.css";
 import { site } from "../data/site";
+import { connectLinks } from "../data/connect";
+import { experience } from "../data/experience";
 import Chat from "../components/sections/Chat.astro";
 
 interface Props {
   title?: string;
   description?: string;
+  noindex?: boolean;
 }
 
-const { title = site.title, description = site.description } = Astro.props;
+const {
+  title = site.title,
+  description = site.description,
+  noindex = false,
+} = Astro.props;
+
+const origin = (Astro.site ?? new URL("https://johni.dev")).toString().replace(/\/$/, "");
+const canonicalUrl = new URL(Astro.url.pathname, `${origin}/`).href;
+const personImageUrl = new URL(site.hero.photo, `${origin}/`).href;
+const ogImageUrl = new URL("/og-image.png", `${origin}/`).href;
+const currentCompany = experience[0]?.company;
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": `${origin}/#website`,
+      url: `${origin}/`,
+      name: site.fullName,
+      description: site.description,
+      inLanguage: "en",
+    },
+    {
+      "@type": "ProfilePage",
+      "@id": `${origin}/#profilepage`,
+      url: canonicalUrl,
+      name: title,
+      description,
+      dateModified: site.hero.lastUpdatedIso,
+      inLanguage: "en",
+      isPartOf: { "@id": `${origin}/#website` },
+      mainEntity: { "@id": `${origin}/#person` },
+    },
+    {
+      "@type": "Person",
+      "@id": `${origin}/#person`,
+      name: site.fullName,
+      alternateName: site.hero.name,
+      jobTitle: site.jobTitle,
+      description: site.description,
+      url: `${origin}/`,
+      image: personImageUrl,
+      email: site.email.href,
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: "Florianópolis",
+        addressRegion: "SC",
+        addressCountry: "BR",
+      },
+      ...(currentCompany
+        ? {
+            worksFor: {
+              "@type": "Organization",
+              name: currentCompany,
+            },
+          }
+        : {}),
+      knowsAbout: [...site.knowsAbout],
+      sameAs: connectLinks.map((link) => link.href),
+    },
+  ],
+};
 ---
 
 <!doctype html>
@@ -19,11 +84,39 @@ const { title = site.title, description = site.description } = Astro.props;
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="icon" href="/favicon.ico" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <meta name="generator" content={Astro.generator} />
     <meta name="description" content={description} />
+    <meta name="author" content={site.fullName} />
+    {noindex && <meta name="robots" content="noindex, follow" />}
+    {!noindex && <link rel="canonical" href={canonicalUrl} />}
+    <link
+      rel="alternate"
+      type="text/plain"
+      href="/llms.txt"
+      title="LLMs.txt — Machine-readable portfolio summary"
+    />
+
+    <meta property="og:type" content={noindex ? "website" : "profile"} />
+    <meta property="og:site_name" content={site.fullName} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    {!noindex && <meta property="og:url" content={canonicalUrl} />}
+    <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={site.title} />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageUrl} />
+
     <title>{title}</title>
+    {!noindex && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
   </head>
   <body>
     <slot />

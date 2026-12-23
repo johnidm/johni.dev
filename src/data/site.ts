@@ -1,6 +1,27 @@
 export const site = {
+  fullName: "Johni Douglas Marangon",
+  jobTitle: "Senior Software Engineer",
+  locationText: "Florianópolis, Santa Catarina, Brazil",
   title: "Johni Douglas Marangon — Senior Software Engineer",
-  description: "Portfolio and blog of Johni Douglas Marangon, senior software engineer.",
+  description:
+    "Johni Douglas Marangon — Senior Software Engineer (18+ yrs) in Florianópolis, Brazil. Scalable backend systems, full-stack apps, and AI/LLM platforms.",
+  knowsAbout: [
+    "Backend Engineering",
+    "Software Architecture",
+    "Python",
+    "Django",
+    "FastAPI",
+    "TypeScript",
+    "Next.js",
+    "React Native",
+    "AI Agents",
+    "Large Language Models (LLMs)",
+    "Retrieval-Augmented Generation (RAG)",
+    "Model Context Protocol (MCP)",
+    "Cloud Infrastructure",
+    "Docker",
+    "Kubernetes",
+  ],
   hero: {
     intro: "Hi! I'm",
     name: "Johni",
@@ -17,6 +38,7 @@ export const site = {
     ],
     location: "Based in Florianópolis, Brazil 🇧🇷",
     lastUpdated: "Dec 23, 2026",
+    lastUpdatedIso: "2026-12-23",
   },
   email: {
     label: "johni.douglas.marangon@gmail.com",

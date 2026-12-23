@@ -1,4 +1,6 @@
 ---
+import { Image } from "astro:assets";
+import johniPhoto from "../../assets/johni.jpg";
 import { site } from "../../data/site";
 
 const { hero, email, chat } = site;
@@ -10,13 +12,17 @@ const { hero, email, chat } = site;
       <div class="hero-media">
         <div class="photo-frame">
           <div class="photo">
-            {
-              hero.photo ? (
-                <img src={hero.photo} alt={hero.name} />
-              ) : (
-                <span>your photo</span>
-              )
-            }
+            <Image
+              src={johniPhoto}
+              alt={site.fullName}
+              width={595}
+              height={666}
+              format="webp"
+              quality={82}
+              loading="eager"
+              decoding="async"
+              fetchpriority="high"
+            />
           </div>
         </div>
         <div class="media-meta">
@@ -28,7 +34,7 @@ const { hero, email, chat } = site;
       <div class="hero-content">
         <div class="hero-heading">
           <span class="intro">{hero.intro}</span>
-          <h1>{hero.name}<span class="cursor">|</span></h1>
+          <h1>{site.fullName}<span class="cursor" aria-hidden="true">|</span></h1>
         </div>
 
         <p class="lead">
@@ -161,9 +167,9 @@ const { hero, email, chat } = site;
     color: var(--muted);
   }
   .hero-heading h1 {
-    font-size: clamp(36px, 4.8vw, 48px);
+    font-size: clamp(28px, 3.4vw, 38px);
     font-weight: 700;
-    line-height: 1.1;
+    line-height: 1.15;
     letter-spacing: -0.03em;
     color: var(--text);
   }

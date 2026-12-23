@@ -22,7 +22,14 @@ const Tag = href ? "a" : "div";
   {
     project.img && (
       <div class="icon">
-        <img src={project.img} alt={`${project.name} preview`} />
+        <img
+          src={project.img}
+          alt={`${project.name} preview`}
+          width="40"
+          height="40"
+          loading="lazy"
+          decoding="async"
+        />
       </div>
     )
   }
