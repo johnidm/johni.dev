@@ -1,14 +1,18 @@
 ---
 import SectionHeading from "../ui/SectionHeading.astro";
 import JobItem from "../ui/JobItem.astro";
-import { experience, hide } from "../../data/experience";
+import { experience, hide, linkedin } from "../../data/experience";
 ---
 
 {
   !hide && (
-    <section class="block">
+    <section class="sec-center">
       <div class="wrap">
-        <SectionHeading title="My experience:" align="left" />
+        <SectionHeading title="My experience" />
+        <p class="linkedin-line">
+          Access my full detailed experience on{" "}
+          <a href={linkedin.href} target="_blank" rel="noopener">{linkedin.label}</a>.
+        </p>
         <div class="xp">
           {experience.map((job) => <JobItem job={job} />)}
         </div>
@@ -18,9 +22,19 @@ import { experience, hide } from "../../data/experience";
 }
 
 <style>
+  .linkedin-line {
+    text-align: center;
+    font-size: 14px;
+    color: var(--muted);
+    margin-bottom: 20px;
+  }
+  .linkedin-line a {
+    color: var(--accent);
+  }
   .xp {
     display: flex;
     flex-direction: column;
     gap: 10px;
+    text-align: left;
   }
 </style>
