@@ -17,7 +17,7 @@ export type StudyTopic = {
 export const studyingSection = {
   title: "How I'm studying",
   subtitle: "Topics I'm actively sharpening and how I put them into practice.",
-  lastUpdated: "Dec 23, 2026",
+  lastUpdated: "Dec 24, 2026",
 } as const;
 
 export const studyTopics: StudyTopic[] = [
@@ -66,6 +66,13 @@ export const studyTopics: StudyTopic[] = [
         link: {
           label: "GitHub Gist",
           href: "https://gist.github.com/johnidm/6f91a813aef3b709564c6597d7b36f2b",
+        },
+      },
+      {
+        text: "Practicing data structures and algorithms coding problems:",
+        link: {
+          label: "LeetCode",
+          href: "https://leetcode.com/u/johnidm/",
         },
       },
     ],
