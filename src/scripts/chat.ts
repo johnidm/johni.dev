@@ -1,3 +1,17 @@
+type ChatSource = {
+  id: number;
+  fileId: string;
+  filename: string;
+  label: string;
+};
+
+type ChatApiResponse = {
+  answer?: string;
+  sources?: ChatSource[];
+  responseId?: string;
+  error?: string;
+};
+
 type ChatElements = {
   trigger: HTMLButtonElement;
   shortcut: HTMLElement | null;
@@ -14,6 +28,10 @@ type ChatElements = {
   suggest: HTMLElement;
   clearBtn: HTMLButtonElement;
 };
+
+let isAsking = false;
+let previousResponseId: string | null = null;
+let activeController: AbortController | null = null;
 
 function scrollToBottom(body: HTMLElement) {
   body.scrollTop = body.scrollHeight;
@@ -46,8 +64,21 @@ function showConversation(elements: ChatElements) {
   elements.clearBtn.hidden = false;
 }
 
+function setAsking(elements: ChatElements, asking: boolean) {
+  isAsking = asking;
+  if (elements.sendBtn) {
+    elements.sendBtn.disabled = asking;
+  }
+}
+
 function clearChat(elements: ChatElements) {
   const { win, empty, clearBtn, input } = elements;
+  if (activeController) {
+    activeController.abort();
+    activeController = null;
+  }
+  previousResponseId = null;
+  setAsking(elements, false);
   hideTyping();
   win.replaceChildren();
   win.hidden = true;
@@ -57,10 +88,129 @@ function clearChat(elements: ChatElements) {
   input.focus();
 }
 
-function addMsg(elements: ChatElements, text: string, who: "me" | "bot") {
+function appendTextWithCitations(
+  container: HTMLElement,
+  text: string,
+  sourceMap: Map<number, ChatSource>,
+) {
+  const citationPattern = /\[(\d+)\]/g;
+  let lastIndex = 0;
+
+  for (const match of text.matchAll(citationPattern)) {
+    const matchIndex = match.index ?? 0;
+    if (matchIndex > lastIndex) {
+      container.appendChild(
+        document.createTextNode(text.slice(lastIndex, matchIndex)),
+      );
+    }
+
+    const citationId = Number.parseInt(match[1], 10);
+    const source = sourceMap.get(citationId);
+    if (source) {
+      const badge = document.createElement("sup");
+      badge.className = "cite-badge";
+      badge.textContent = `[${citationId}]`;
+      badge.title = source.filename;
+      badge.setAttribute("aria-label", `Source ${citationId}: ${source.filename}`);
+      container.appendChild(badge);
+    } else {
+      container.appendChild(document.createTextNode(match[0]));
+    }
+
+    lastIndex = matchIndex + match[0].length;
+  }
+
+  if (lastIndex < text.length) {
+    container.appendChild(document.createTextNode(text.slice(lastIndex)));
+  }
+}
+
+function renderFormattedAssistantText(
+  container: HTMLElement,
+  text: string,
+  sources: ChatSource[],
+) {
+  const sourceMap = new Map<number, ChatSource>();
+  for (const source of sources) {
+    sourceMap.set(source.id, source);
+  }
+
+  const inlinePattern = /(\*\*[^*\n]+\*\*|`[^`\n]+`)/g;
+  let lastIndex = 0;
+
+  for (const match of text.matchAll(inlinePattern)) {
+    const matchIndex = match.index ?? 0;
+    if (matchIndex > lastIndex) {
+      appendTextWithCitations(
+        container,
+        text.slice(lastIndex, matchIndex),
+        sourceMap,
+      );
+    }
+
+    const token = match[0];
+    if (token.startsWith("**") && token.endsWith("**")) {
+      const strong = document.createElement("strong");
+      appendTextWithCitations(strong, token.slice(2, -2), sourceMap);
+      container.appendChild(strong);
+    } else if (token.startsWith("`") && token.endsWith("`")) {
+      const code = document.createElement("code");
+      code.textContent = token.slice(1, -1);
+      container.appendChild(code);
+    }
+
+    lastIndex = matchIndex + token.length;
+  }
+
+  if (lastIndex < text.length) {
+    appendTextWithCitations(container, text.slice(lastIndex), sourceMap);
+  }
+}
+
+function renderSourcesFooter(sources: ChatSource[]): HTMLElement {
+  const wrap = document.createElement("div");
+  wrap.className = "msg-sources";
+  wrap.setAttribute("aria-label", "Sources");
+
+  const label = document.createElement("span");
+  label.className = "msg-sources-label";
+  label.textContent = "Sources";
+
+  const list = document.createElement("ul");
+  list.className = "msg-sources-list";
+
+  for (const source of sources) {
+    const item = document.createElement("li");
+    item.className = "source-chip";
+    item.title = source.filename;
+
+    const index = document.createElement("span");
+    index.className = "source-index";
+    index.textContent = `[${source.id}]`;
+
+    const name = document.createElement("span");
+    name.className = "source-name";
+    name.textContent = source.label || source.filename;
+
+    item.appendChild(index);
+    item.appendChild(name);
+    list.appendChild(item);
+  }
+
+  wrap.appendChild(label);
+  wrap.appendChild(list);
+  return wrap;
+}
+
+function addMsg(
+  elements: ChatElements,
+  text: string,
+  who: "me" | "bot",
+  options?: { sources?: ChatSource[]; isError?: boolean },
+) {
   const { win, body } = elements;
   const msg = document.createElement("div");
-  msg.className = `msg ${who}`;
+  msg.className = `msg ${who}${options?.isError ? " is-error" : ""}`;
 
   const role = document.createElement("div");
   role.className = "msg-role";
@@ -69,10 +219,21 @@ function addMsg(elements: ChatElements, text: string, who: "me" | "bot") {
 
   const content = document.createElement("div");
   content.className = "msg-content";
-  content.textContent = text;
+
+  const sources = options?.sources ?? [];
+  if (who === "bot" && !options?.isError) {
+    renderFormattedAssistantText(content, text, sources);
+  } else {
+    content.textContent = text;
+  }
 
   msg.appendChild(role);
   msg.appendChild(content);
+
+  if (who === "bot" && !options?.isError && sources.length > 0) {
+    msg.appendChild(renderSourcesFooter(sources));
+  }
+
   win.appendChild(msg);
   scrollToBottom(body);
 }
@@ -102,15 +263,6 @@ function hideTyping() {
   document.getElementById("typingRow")?.remove();
 }
 
-let isAsking = false;
-
-function setAsking(elements: ChatElements, asking: boolean) {
-  isAsking = asking;
-  if (elements.sendBtn) {
-    elements.sendBtn.disabled = asking;
-  }
-}
-
 async function ask(elements: ChatElements, question: string) {
   if (isAsking) return;
   setAsking(elements, true);
@@ -118,29 +270,57 @@ async function ask(elements: ChatElements, question: string) {
   addMsg(elements, question, "me");
   showTyping(elements);
 
+  const controller = new AbortController();
+  activeController = controller;
+
   try {
     const res = await fetch("/.netlify/functions/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question }),
+      body: JSON.stringify({
+        question,
+        ...(previousResponseId ? { previousResponseId } : {}),
+      }),
+      signal: controller.signal,
     });
 
+    const data = (await res.json().catch(() => null)) as ChatApiResponse | null;
+
     if (!res.ok) {
-      throw new Error(`Chat request failed with ${res.status}`);
+      const errorMessage =
+        data?.error ||
+        "Unable to get a response right now. Please try again in a moment.";
+      hideTyping();
+      addMsg(elements, errorMessage, "bot", { isError: true });
+      return;
     }
 
-    const data = (await res.json()) as { answer?: string };
+    if (typeof data?.responseId === "string" && data.responseId.trim()) {
+      previousResponseId = data.responseId.trim();
+    }
+
+    const answer =
+      data?.answer?.trim() ||
+      "I could not generate an answer from the knowledge base right now. Please try again.";
+    const sources = Array.isArray(data?.sources) ? data.sources : [];
+
+    hideTyping();
+    addMsg(elements, answer, "bot", { sources });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") {
+      return;
+    }
     hideTyping();
     addMsg(
       elements,
-      data.answer ??
-        "(demo) The RAG assistant answer, based on the portfolio content, goes here.",
+      "Unable to reach the assistant right now. Please check your connection and try again.",
       "bot",
+      { isError: true },
     );
-  } catch {
-    hideTyping();
-    addMsg(elements, "Still in development, coming soon.", "bot");
   } finally {
+    if (activeController === controller) {
+      activeController = null;
+    }
     setAsking(elements, false);
   }
 }

@@ -27,6 +27,7 @@ npm install
 | `npm install` | Install dependencies |
 | `npm run dev` | Start Astro dev server (static pages; chat function will 404) |
 | `npm run dev:netlify` | Start Netlify Dev (Astro + `/.netlify/functions/chat`) |
+| `npm test` | Run unit tests (`node --test`) |
 | `npm run build` | Build the production site into `dist/` |
 | `npm run preview` | Preview the production build locally |
 | `npm run astro -- <args>` | Run the Astro CLI (e.g. `npm run astro -- check`) |
@@ -73,22 +74,59 @@ src/
   pages/                 # routes
   scripts/               # client-side chat logic
   styles/                # tokens + global CSS
-netlify/functions/       # serverless chat endpoint
+netlify/
+  functions/             # serverless chat endpoint
+  lib/                   # OpenAI RAG validation & citation helpers
+tests/                   # unit tests
 ```
 
-## Chat API
+## Chat API (OpenAI Responses API + Vector Store)
+
+The chat assistant (`netlify/functions/chat.ts`) uses OpenAI's **Responses API** with the `file_search` tool targeting a configured **OpenAI Vector Store**.
+
+### Environment variables
+
+Copy `.env.example` to `.env` for local `netlify dev`, and set the same variables in **Netlify → Site configuration → Environment variables**:
+
+| Variable | Required | Default | Description |
+|---|---|---|---|
+| `OPENAI_API_KEY` | Yes | — | OpenAI API key with access to Responses API and Vector Stores |
+| `OPENAI_VECTOR_STORE_ID` | Yes | — | OpenAI Vector Store ID (`vs_...`) containing the indexed knowledge base |
+| `OPENAI_MODEL` | No | `gpt-4.1-mini` | OpenAI model used by the Responses API |
+| `OPENAI_MAX_SEARCH_RESULTS` | No | `5` | Maximum `file_search` chunks retrieved per turn (clamped `1`–`10`) |
+
+### Endpoint
 
 `POST /.netlify/functions/chat`
 
-```json
-{ "question": "What projects has he built?" }
-```
+Request:
 
 ```json
-{ "answer": "(demo) ...", "question": "..." }
+{
+  "question": "What projects has he built?",
+  "previousResponseId": "resp_..."
+}
 ```
 
-The function returns a demo reply today. Replace the handler in `netlify/functions/chat.ts` with your RAG/LLM backend when ready.
+(`previousResponseId` is optional and used automatically by the chat UI for multi-turn context.)
+
+Response:
+
+```json
+{
+  "answer": "Johni has built antenna.show and johnidm/skills [1].",
+  "sources": [
+    {
+      "id": 1,
+      "fileId": "file-abc123",
+      "filename": "projects.md",
+      "label": "projects.md"
+    }
+  ],
+  "responseId": "resp_...",
+  "question": "What projects has he built?"
+}
+```
 
 ## Deploy on Netlify
 

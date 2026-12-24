@@ -1,8 +1,14 @@
 import type { Context } from "@netlify/functions";
-
-type ChatRequest = {
-  question?: string;
-};
+import OpenAI from "openai";
+import {
+  buildResponsesParams,
+  DEFAULT_OPENAI_MODEL,
+  extractAnswerAndSources,
+  isInvalidPreviousResponseError,
+  parseChatRequest,
+  parseMaxSearchResults,
+  type ChatSuccessResponse,
+} from "../lib/chat-rag.ts";
 
 const headers = {
   "Content-Type": "application/json",
@@ -11,42 +17,128 @@ const headers = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
+let cachedClient: OpenAI | null = null;
+let cachedApiKey: string | null = null;
+
+function getOpenAIClient(apiKey: string): OpenAI {
+  if (!cachedClient || cachedApiKey !== apiKey) {
+    cachedClient = new OpenAI({
+      apiKey,
+      timeout: 25_000,
+      maxRetries: 1,
+    });
+    cachedApiKey = apiKey;
+  }
+  return cachedClient;
+}
+
+function jsonResponse(body: unknown, status: number): Response {
+  return new Response(JSON.stringify(body), { status, headers });
+}
+
 export default async (req: Request, _context: Context) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { status: 204, headers });
   }
 
   if (req.method !== "POST") {
-    return new Response(JSON.stringify({ error: "Method not allowed" }), {
-      status: 405,
-      headers,
-    });
+    return jsonResponse({ error: "Method not allowed" }, 405);
   }
 
-  let body: ChatRequest = {};
+  let rawBody: unknown;
   try {
-    body = (await req.json()) as ChatRequest;
+    rawBody = await req.json();
   } catch {
-    return new Response(JSON.stringify({ error: "Invalid JSON body" }), {
-      status: 400,
-      headers,
-    });
+    return jsonResponse({ error: "Invalid JSON body" }, 400);
   }
 
-  const question = body.question?.trim();
-  if (!question) {
-    return new Response(JSON.stringify({ error: "Missing question" }), {
-      status: 400,
-      headers,
-    });
+  const parsed = parseChatRequest(rawBody);
+  if (!parsed.ok) {
+    return jsonResponse({ error: parsed.error }, 400);
   }
 
-  // Demo reply — swap this for a real RAG/LLM backend later.
-  const answer =
-    "(demo) The RAG assistant answer, based on the portfolio content, goes here.";
+  const apiKey = process.env.OPENAI_API_KEY?.trim();
+  const vectorStoreId = process.env.OPENAI_VECTOR_STORE_ID?.trim();
+  if (!apiKey || !vectorStoreId) {
+    console.error(
+      "Chat function misconfigured: missing OPENAI_API_KEY or OPENAI_VECTOR_STORE_ID.",
+    );
+    return jsonResponse(
+      { error: "Chat assistant is temporarily unavailable." },
+      503,
+    );
+  }
 
-  return new Response(JSON.stringify({ answer, question }), {
-    status: 200,
-    headers,
-  });
+  const model = process.env.OPENAI_MODEL?.trim() || DEFAULT_OPENAI_MODEL;
+  const maxSearchResults = parseMaxSearchResults(
+    process.env.OPENAI_MAX_SEARCH_RESULTS,
+  );
+  const { question, previousResponseId } = parsed.value;
+  const client = getOpenAIClient(apiKey);
+
+  try {
+    let response;
+    try {
+      response = await client.responses.create(
+        buildResponsesParams({
+          question,
+          vectorStoreId,
+          model,
+          maxSearchResults,
+          previousResponseId,
+        }),
+      );
+    } catch (error) {
+      if (previousResponseId && isInvalidPreviousResponseError(error)) {
+        response = await client.responses.create(
+          buildResponsesParams({
+            question,
+            vectorStoreId,
+            model,
+            maxSearchResults,
+          }),
+        );
+      } else {
+        throw error;
+      }
+    }
+
+    const { answer, sources } = extractAnswerAndSources(response);
+    const payload: ChatSuccessResponse = {
+      answer,
+      sources,
+      responseId: response.id,
+      question,
+    };
+
+    return jsonResponse(payload, 200);
+  } catch (error) {
+    if (error instanceof OpenAI.APIError) {
+      console.error("OpenAI Responses API error:", {
+        status: error.status,
+        code: error.code,
+        type: error.type,
+      });
+
+      if (error.status === 429) {
+        return jsonResponse(
+          {
+            error:
+              "The assistant is receiving too many requests right now. Please try again in a moment.",
+          },
+          429,
+        );
+      }
+    } else {
+      console.error("Unexpected chat handler error:", error);
+    }
+
+    return jsonResponse(
+      {
+        error:
+          "Unable to generate a response right now. Please try again shortly.",
+      },
+      502,
+    );
+  }
 };

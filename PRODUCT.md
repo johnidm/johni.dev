@@ -16,7 +16,7 @@ Provide an accurate, fast, scannable personal portfolio for Johni Douglas Marang
 
 ## Positioning
 
-Combines an interactive AI chat assistant grounded in Johni's real work (RAG backend currently in development) with verifiable proof of 18+ years of hands-on backend architecture, full-stack delivery, and AI/LLM engineering across legal, government, proptech, agriculture, retail, and enterprise domains.
+Combines an interactive AI chat assistant grounded in Johni's real work (powered by OpenAI's Responses API and Vector Store via `file_search`) with verifiable proof of 18+ years of hands-on backend architecture, full-stack delivery, and AI/LLM engineering across legal, government, proptech, agriculture, retail, and enterprise domains.
 
 ## Operating Context
 
@@ -26,8 +26,8 @@ Combines an interactive AI chat assistant grounded in Johni's real work (RAG bac
 
 ## Capabilities and Constraints
 
-- **Confirmed features:** Hero summary with direct email CTA and chat launcher, Connect & Explore profile links, Featured Projects cards, How I'm Studying evidence cards, chronological Experience timeline (2008–present), slide-over chat drawer (`⌘J` / `Ctrl+J`), and static discovery endpoints (`/robots.txt`, `/sitemap.xml`, `/llms.txt`, `/404`).
-- **In progress / undecided:** The RAG/LLM backend for the chat assistant (`netlify/functions/chat.ts`) is still in development; the chat currently falls back to a "coming soon" message or demo placeholder until connected to a real provider.
+- **Confirmed features:** Hero summary with direct email CTA and chat launcher, Connect & Explore profile links, Featured Projects cards, How I'm Studying evidence cards, chronological Experience timeline (2008–present), slide-over RAG chat drawer (`⌘J` / `Ctrl+J`) backed by OpenAI's Responses API and Vector Store (`netlify/functions/chat.ts`) with inline citations and source references, and static discovery endpoints (`/robots.txt`, `/sitemap.xml`, `/llms.txt`, `/404`).
+- **Runtime configuration:** The chat assistant requires `OPENAI_API_KEY` and `OPENAI_VECTOR_STORE_ID` configured in the Netlify environment (optional `OPENAI_MODEL` override defaults to `gpt-4.1-mini`).
 - **Strict factual constraint:** All career roles, date ranges, employers, projects, tech stacks, and external links must remain strictly factual. Never invent testimonials, metrics, awards, or unverified claims.
 - **AI SEO constraint:** Changes to pages, content, layout, or metadata must keep visible HTML, JSON-LD, and `/llms.txt` factually consistent (`AGENTS.md`).
 
@@ -42,7 +42,7 @@ Combines an interactive AI chat assistant grounded in Johni's real work (RAG bac
 
 - Structured portfolio data in `src/data/site.ts`, `src/data/experience.ts` (10 roles spanning 2008–present), `src/data/projects.ts` (`antenna.show`, `johnidm/skills`), `src/data/studying.ts` (Medium article on AI agents, HR/interview GitHub Gist), and `src/data/connect.ts` (LinkedIn, GitHub, YouTube, Medium).
 - Portrait image at `src/assets/johni.jpg` and `public/johni.jpg`.
-- **Absences not to fabricate:** No client testimonials, no unverified performance metrics or percentages, no hosted blog articles on `johni.dev` yet, and no live production RAG responses yet.
+- **Absences not to fabricate:** No client testimonials, no unverified performance metrics or percentages, and no hosted blog articles on `johni.dev` yet.
 
 ## Product Principles
 
