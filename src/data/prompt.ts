@@ -231,6 +231,19 @@ export const colorPalettes: PaletteOption[] = [
   },
 ];
 
+const defaultPaletteTokens: PaletteTokens = {
+  bg: "#ffffff",
+  card: "#fafafa",
+  cardSoft: "#f6f6f6",
+  border: "#e5e5e5",
+  text: "#111111",
+  muted: "#555555",
+  dim: "#666666",
+  accent: "#d13226",
+  accentSoft: "#fbe3e1",
+  onAccent: "#ffffff",
+};
+
 const frameworkOptionsMarkdown = frameworkOptions
   .map(
     (f) =>
@@ -297,11 +310,16 @@ Keep all personal content in clean, typed data modules under src/data/ so the si
 7. **Custom 404 page** (noindex, clean link back to /).
 
 ## 5. Design, Accessibility & SEO / AI SEO Quality Bar
-- **Typography & contrast**: Self-hosted JetBrains Mono (latin subset), clear hierarchy, WCAG AA contrast (>= 4.5:1 for all text, muted labels, dates, and accent links), visible :focus-visible rings, themed ::selection, and full prefers-reduced-motion support. Start with the default light palette (we will customize the color scheme in the next step).
+- **Color scheme (johni.dev default palette)**: Define and use the exact johni.dev color tokens in \`src/styles/tokens.css\` (we will optionally customize the color scheme in Step 2):
+  - \`--bg: ${defaultPaletteTokens.bg}\` | \`--card: ${defaultPaletteTokens.card}\` | \`--card-soft: ${defaultPaletteTokens.cardSoft}\` | \`--border: ${defaultPaletteTokens.border}\`
+  - \`--text: ${defaultPaletteTokens.text}\` | \`--muted: ${defaultPaletteTokens.muted}\` | \`--dim: ${defaultPaletteTokens.dim}\`
+  - \`--accent: ${defaultPaletteTokens.accent}\` | \`--accent-soft: ${defaultPaletteTokens.accentSoft}\` | \`--on-accent: ${defaultPaletteTokens.onAccent}\`
+- **Favicon (full-name initials)**: Generate a crisp \`public/favicon.svg\` (and optional PNG/ICO/apple-touch-icon fallbacks) displaying the initials of my full name (e.g., \`JDM\` for "Johni Douglas Marangon", or \`YN\` if full name is still a placeholder) in bold monospace lettering on a rounded square styled with the johni.dev color scheme, and link it in \`<head>\`.
+- **Typography & contrast**: Self-hosted JetBrains Mono (latin subset), clear hierarchy, WCAG AA contrast (>= 4.5:1 for all text, muted labels, dates, and accent links), visible :focus-visible rings, themed ::selection, and full prefers-reduced-motion support.
 - **Responsive**: Clean layout on desktop (1440px) and mobile (390px) with no horizontal overflow and comfortable touch targets.
 - **Technical & AI SEO**:
   - Static HTML with <main>, single <h1>, and logical h1 -> h2 -> h3 outline.
-  - Canonical URL, Open Graph + Twitter Card tags, and working favicon/apple-touch-icon links.
+  - Canonical URL, Open Graph + Twitter Card tags, and working links to the generated initials favicon / apple-touch-icon.
   - JSON-LD @graph with WebSite, ProfilePage, and Person (including sameAs links, jobTitle, address, worksFor, knowsAbout) derived from src/data/.
   - public/robots.txt with wildcard allow + Sitemap pointer.
   - Build-time /sitemap.xml and /llms.txt generated directly from src/data/ (with /llms.txt linked in <head> and footer).
