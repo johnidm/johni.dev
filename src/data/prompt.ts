@@ -21,6 +21,13 @@ export type PaletteOption = {
   tokens: PaletteTokens;
 };
 
+export type FrameworkOption = {
+  number: number;
+  name: string;
+  recommended?: boolean;
+  description: string;
+};
+
 export type PromptStep = {
   id: string;
   stepNumber: number;
@@ -29,6 +36,45 @@ export type PromptStep = {
   promptText: string;
   showPalettes?: boolean;
 };
+
+export const frameworkOptions: FrameworkOption[] = [
+  {
+    number: 1,
+    name: "Astro",
+    recommended: true,
+    description:
+      'Static output (`output: "static"`), zero client JS by default, and built-in image optimization.',
+  },
+  {
+    number: 2,
+    name: "Next.js",
+    description:
+      'Static export (`output: "export"`) with the App Router and TypeScript.',
+  },
+  {
+    number: 3,
+    name: "SvelteKit",
+    description:
+      "Static prerendering via `@sveltejs/adapter-static` and TypeScript.",
+  },
+  {
+    number: 4,
+    name: "Nuxt",
+    description: "Static site generation (`nuxt generate`) and TypeScript.",
+  },
+  {
+    number: 5,
+    name: "Vite + React",
+    description:
+      "TypeScript build with static HTML metadata and build-time generated SEO files (`/sitemap.xml`, `/llms.txt`).",
+  },
+  {
+    number: 6,
+    name: "TanStack Start",
+    description:
+      "Static prerendering (`prerender: { enabled: true }`) with TanStack Router and TypeScript.",
+  },
+];
 
 export const colorPalettes: PaletteOption[] = [
   {
@@ -185,11 +231,27 @@ export const colorPalettes: PaletteOption[] = [
   },
 ];
 
-const buildPortfolioPrompt = `Build a fast, minimalist, static personal developer portfolio website inspired by johni.dev using Astro (output: "static") and TypeScript.
+const frameworkOptionsMarkdown = frameworkOptions
+  .map(
+    (f) =>
+      `${f.number}. **${f.name}${f.recommended ? " (Recommended)" : ""}** — ${f.description}`,
+  )
+  .join("\n");
+
+const buildPortfolioPrompt = `Build a fast, minimalist, purely static personal developer portfolio website inspired by johni.dev using TypeScript and my chosen JS/TS framework.
+
+## Instructions (Follow in Order)
+1. Present the **${frameworkOptions.length} framework options** below to me with their numbers and brief descriptions (Astro is recommended).
+2. Check whether I attached my LinkedIn profile PDF export; if not, ask me for it (or my resume/bio) in the same message.
+3. **Stop and ask me to choose my preferred framework (1–${frameworkOptions.length})**—or let me name another framework—**before creating any files**.
+4. Only after I confirm my choice (and provide my background if missing), scaffold and build the static portfolio following the requirements below.
+
+## Framework Options
+
+${frameworkOptionsMarkdown}
 
 ## 1. Use My Real Background (LinkedIn PDF + Inputs)
-- First, extract my real name, headline, location, summary, work experience (companies, roles, dates, key achievements, tech stacks), education, and skills from the LinkedIn profile PDF I attached.
-- If I did not attach a LinkedIn PDF, ask me for it (or ask for my resume/bio) before writing placeholder career details.
+- Extract my real name, headline, location, summary, work experience (companies, roles, dates, key achievements, tech stacks), education, and skills from the LinkedIn profile PDF I attached.
 - Strict accuracy rule: Never invent employers, dates, metrics, testimonials, or projects. Only use verified facts from my PDF and the details below.
 
 ## 2. My Extra Details (Fill in or edit before running)
@@ -213,30 +275,25 @@ const buildPortfolioPrompt = `Build a fast, minimalist, static personal develope
 
 ## 3. Architecture & Data Separation
 Keep all personal content in clean, typed data modules under src/data/ so the site is easy to maintain:
-- src/data/site.ts (identity, hero copy, contact email, chat drawer copy & suggested questions, footer)
+- src/data/site.ts (identity, hero copy, contact email, footer)
 - src/data/connect.ts (social & writing profile cards)
 - src/data/projects.ts (featured projects)
 - src/data/studying.ts (active learning topics with expandable evidence links)
 - src/data/experience.ts (chronological timeline of roles, dates, impact bullets, and stack)
 
 ## 4. Sections & UX to Build
-1. **Top-right floating action bar**:
-   - Circular GitHub repo link button matching the height of the primary CTA.
-   - Pill-shaped "Chat With Me" button with keyboard shortcut badge (⌘J / Ctrl+J) that opens a slide-over assistant drawer.
+1. **Top-right floating action**:
+   - Circular GitHub repo link button fixed in the top-right corner with clean hover and focus states.
 2. **Hero section**:
-   - Portrait photo optimized via Astro <Image /> (WebP, explicit width/height, fetchpriority="high"), years of experience, and location.
+   - Portrait photo optimized with the chosen framework's image component or an optimized WebP <img> (explicit width/height, fetchpriority="high"), years of experience, and location.
    - Greeting + H1 with full name and subtle blinking accent cursor (aria-hidden).
    - Concise positioning paragraph + 3 high-signal career highlights.
-   - Primary email CTA button + secondary "Ask [Name]" button opening the chat drawer + visible "Site last updated" date.
+   - Primary email CTA button + visible "Site last updated" date.
 3. **Connect & Explore**: 2-column grid of clean profile cards with consistent SVG icons and external-link indicators.
 4. **Featured Projects**: 2-column grid of project cards with framed 40x40 icons, title, description, and hover transitions.
 5. **How I'm Studying**: Cards with expandable native <details> "Evidences" accordions linking to real repos, posts, or gists.
 6. **My Experience**: Clean vertical timeline using <article> and <h3> headings, tabular-nums date ranges, 74ch max bullet measure, and tech stack per role.
-7. **Slide-over Chat Drawer (RAG-ready)**:
-   - Accessible dialog (Escape to close, ⌘J/Ctrl+J toggle, expand/collapse width, clear conversation, disabled in-flight send state).
-   - 4–6 tailored suggested question chips grounded in my experience.
-   - Wired to a serverless POST endpoint (e.g. Netlify Function or API route) with a clean fallback message so I can plug in a real RAG/LLM backend later.
-8. **Custom 404 page** (noindex, clean link back to /).
+7. **Custom 404 page** (noindex, clean link back to /).
 
 ## 5. Design, Accessibility & SEO / AI SEO Quality Bar
 - **Typography & contrast**: Self-hosted JetBrains Mono (latin subset), clear hierarchy, WCAG AA contrast (>= 4.5:1 for all text, muted labels, dates, and accent links), visible :focus-visible rings, themed ::selection, and full prefers-reduced-motion support. Start with the default light palette (we will customize the color scheme in the next step).
@@ -247,10 +304,10 @@ Keep all personal content in clean, typed data modules under src/data/ so the si
   - JSON-LD @graph with WebSite, ProfilePage, and Person (including sameAs links, jobTitle, address, worksFor, knowsAbout) derived from src/data/.
   - public/robots.txt with wildcard allow + Sitemap pointer.
   - Build-time /sitemap.xml and /llms.txt generated directly from src/data/ (with /llms.txt linked in <head> and footer).
-  - Immutable Cache-Control headers for hashed /_astro/* assets.
+  - Immutable Cache-Control headers for hashed static build assets (e.g., /_astro/*, /_next/static/*, /_app/immutable/*, /_nuxt/*, or /assets/*).
 
 ## 6. Verification Before Finishing
-- Run the production build and fix any TypeScript, Astro, or CSS errors.
+- Run the static production build and fix any TypeScript, framework, or CSS errors.
 - Check that every fact, date, and link matches my LinkedIn PDF and inputs without inventing claims.
 - Verify responsive layout on desktop and mobile and confirm /robots.txt, /sitemap.xml, /llms.txt, and JSON-LD render cleanly.`;
 
@@ -270,8 +327,8 @@ const customizeColorsPrompt = `Now let's customize the color scheme of the portf
 1. Present the **8 color palette options** below to me with their names, modes (Light/Dark), and brief descriptions.
 2. **Stop and ask me to choose my preferred option (1–8)**—or let me request custom tweaks—**before editing any files**.
 3. Only after I confirm my choice, apply the selected palette across the entire site:
-   - Update \`src/styles/tokens.css\` with all selected CSS custom properties (\`--bg\`, \`--card\`, \`--card-soft\`, \`--border\`, \`--text\`, \`--muted\`, \`--dim\`, \`--accent\`, \`--accent-soft\`, and \`--on-accent\`).
-   - Replace any hardcoded accent shadows, tinted borders, or button text colors (such as the floating "Chat With Me" trigger, send button, and callout boxes) so foreground text on accent surfaces uses \`var(--on-accent)\` and shadows match the chosen theme.
+   - Update your CSS tokens file (e.g., \`src/styles/tokens.css\`) with all selected CSS custom properties (\`--bg\`, \`--card\`, \`--card-soft\`, \`--border\`, \`--text\`, \`--muted\`, \`--dim\`, \`--accent\`, \`--accent-soft\`, and \`--on-accent\`).
+   - Replace any hardcoded accent shadows, tinted borders, or button text colors (such as primary CTA buttons, accent badges, and callout boxes) so foreground text on accent surfaces uses \`var(--on-accent)\` and shadows match the chosen theme.
    - If I chose a dark palette, set \`color-scheme: dark;\` on \`:root\` and ensure focus rings, backdrop scrims, scrollbars, and card elevation remain crisp and legible.
    - Verify WCAG AA contrast (>= 4.5:1 for body, muted, dim, accent links, and button labels) and run the production build to confirm zero errors.
 
@@ -283,18 +340,18 @@ export const promptPage = {
   path: "/prompt/",
   title: "Build Your Own Portfolio Prompt — Johni Douglas Marangon",
   description:
-    "Two-step copy-paste AI prompts to recreate johni.dev in Astro using your LinkedIn PDF export and customize it with eight WCAG-accessible color palettes.",
+    "Two-step copy-paste AI prompts to recreate johni.dev as a static portfolio in Astro or another JS/TS framework using your LinkedIn PDF export and eight WCAG-accessible color palettes.",
   heading: "Build your own version of this portfolio",
   intro:
-    "Follow these two sequential prompts in your AI coding agent (Antigravity, Claude Code, Cursor, Codex, or ChatGPT) to build your personalized Astro portfolio and pick your color scheme.",
+    "Follow these two sequential prompts in your AI coding agent (Antigravity, Claude Code, Cursor, Codex, or ChatGPT) to pick your JS/TS framework, build your static portfolio, and customize its color scheme.",
   linkedinTip: {
     badge: "Recommended",
     title: "Upload your LinkedIn profile PDF export with Step 1",
-    body: "Exporting your LinkedIn profile as a PDF gives the AI accurate roles, dates, skills, career highlights, and achievements—so it builds a sharp, personalized portfolio instead of generic placeholder copy.",
+    body: "Exporting your profile as a PDF gives the AI accurate information.",
     steps: [
       "Open your LinkedIn profile, click Resources (or More), and select Save to PDF.",
-      "Copy Step 1 below, paste it into your AI coding assistant, and attach your LinkedIn PDF (plus your portrait photo and extra links).",
-      "Once your site builds cleanly, run Step 2 to preview eight color palettes and apply your favorite.",
+      "Copy Step 1 below, paste it into your AI coding assistant with your LinkedIn PDF attached (plus your portrait photo and extra links), and choose your framework when prompted.",
+      "Once your static site builds cleanly, run Step 2 to preview eight color palettes and apply your favorite.",
     ],
   },
   copyLabel: "Copy prompt",
@@ -304,7 +361,7 @@ export const promptPage = {
       id: "build-portfolio",
       stepNumber: 1,
       title: "Step 1 — Build your portfolio",
-      hint: "Paste first with your LinkedIn PDF export attached",
+      hint: "Paste first with your LinkedIn PDF — the AI asks you to pick a framework",
       promptText: buildPortfolioPrompt,
     },
     {

@@ -235,17 +235,17 @@ import { site } from "../data/site";
     margin-bottom: 28px;
   }
   .prompt-header h1 {
-    font-size: clamp(26px, 3.6vw, 36px);
+    font-size: clamp(24px, 3.2vw, 32px);
     font-weight: 700;
     line-height: 1.2;
     letter-spacing: -0.025em;
+    text-wrap: wrap;
     color: var(--text);
   }
   .prompt-intro {
     font-size: 14.5px;
     color: var(--muted);
     line-height: 1.65;
-    max-width: 68ch;
   }
 
   .linkedin-callout {
@@ -292,7 +292,6 @@ import { site } from "../data/site";
     font-size: 13.5px;
     color: var(--text);
     line-height: 1.65;
-    max-width: 72ch;
   }
   .callout-steps {
     margin-top: 4px;
@@ -303,7 +302,6 @@ import { site } from "../data/site";
     font-size: 13px;
     color: var(--text);
     line-height: 1.6;
-    max-width: 72ch;
   }
   .callout-steps li::marker {
     color: var(--accent);
@@ -327,12 +325,13 @@ import { site } from "../data/site";
     align-items: flex-end;
     justify-content: space-between;
     gap: 16px;
-    flex-wrap: wrap;
   }
   .toolbar-meta {
     display: flex;
     flex-direction: column;
     gap: 4px;
+    flex: 1 1 auto;
+    min-width: 0;
   }
   .toolbar-meta h2 {
     font-size: 18px;
@@ -404,6 +403,7 @@ import { site } from "../data/site";
     display: inline-flex;
     align-items: center;
     gap: 8px;
+    flex-shrink: 0;
     padding: 10px 16px;
     border-radius: 12px;
     border: 1px solid var(--text);
@@ -486,6 +486,10 @@ import { site } from "../data/site";
     .prompt-box pre {
       padding: 16px;
       font-size: 12px;
+    }
+    .prompt-toolbar {
+      flex-direction: column;
+      align-items: stretch;
     }
     .copy-btn {
       width: 100%;
