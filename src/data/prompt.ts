@@ -242,19 +242,20 @@ const buildPortfolioPrompt = `Build a fast, minimalist, purely static personal d
 
 ## Instructions (Follow in Order)
 1. Present the **${frameworkOptions.length} framework options** below to me with their numbers and brief descriptions (Astro is recommended).
-2. Check whether I attached my LinkedIn profile PDF export; if not, ask me for it (or my resume/bio) in the same message.
+2. If I did not attach a LinkedIn profile PDF export (or left details blank below), mention in the same message that I may optionally share them—or simply pick a framework to build right away with placeholders.
 3. **Stop and ask me to choose my preferred framework (1–${frameworkOptions.length})**—or let me name another framework—**before creating any files**.
-4. Only after I confirm my choice (and provide my background if missing), scaffold and build the static portfolio following the requirements below.
+4. Once I confirm my framework choice, scaffold and build the static portfolio immediately using any information I provided and clean placeholders for anything left unspecified.
 
 ## Framework Options
 
 ${frameworkOptionsMarkdown}
 
-## 1. Use My Real Background (LinkedIn PDF + Inputs)
-- Extract my real name, headline, location, summary, work experience (companies, roles, dates, key achievements, tech stacks), education, and skills from the LinkedIn profile PDF I attached.
-- Strict accuracy rule: Never invent employers, dates, metrics, testimonials, or projects. Only use verified facts from my PDF and the details below.
+## 1. Use My Real Background & Placeholder Fallback
+- If I attached a LinkedIn profile PDF (or pasted a resume/bio), extract my real name, headline, location, summary, work experience (companies, roles, dates, key achievements, tech stacks), education, and skills from it.
+- Strict accuracy rule: Never fabricate realistic fake employers, dates, metrics, testimonials, or links disguised as real facts. Only present verified facts from my PDF and inputs as real data.
+- Missing info & placeholders rule: If I do not attach a LinkedIn PDF or leave any fields in Section 2 blank / unchanged (still showing \`[...]\`), do **not** block or omit entire sections. Instead, populate every missing item in \`src/data/*.ts\` with clearly labeled, realistic-layout placeholders (e.g., \`Your Name\`, \`Role Title\`, \`Company Name\`, \`YYYY – Present\`, \`https://example.com\`, \`[Add a concise 1-sentence impact bullet]\`) and add brief \`// TODO: replace placeholder\` comments so the complete site renders cleanly and is easy to fill in later.
 
-## 2. My Extra Details (Fill in or edit before running)
+## 2. My Extra Details (Optional — fill in before running, or leave blank for placeholders)
 - Full name: [YOUR FULL NAME]
 - Preferred short name: [YOUR FIRST NAME]
 - Domain / Website URL: [https://yourdomain.dev]
@@ -285,7 +286,7 @@ Keep all personal content in clean, typed data modules under src/data/ so the si
 1. **Top-right floating action**:
    - Circular GitHub repo link button fixed in the top-right corner with clean hover and focus states.
 2. **Hero section**:
-   - Portrait photo optimized with the chosen framework's image component or an optimized WebP <img> (explicit width/height, fetchpriority="high"), years of experience, and location.
+   - Portrait photo optimized with the chosen framework's image component or an optimized WebP <img> (explicit width/height, fetchpriority="high")—or a clean styled SVG/initials avatar placeholder in the same framed aspect ratio if no photo is provided—alongside years of experience and location.
    - Greeting + H1 with full name and subtle blinking accent cursor (aria-hidden).
    - Concise positioning paragraph + 3 high-signal career highlights.
    - Primary email CTA button + visible "Site last updated" date.
@@ -308,7 +309,8 @@ Keep all personal content in clean, typed data modules under src/data/ so the si
 
 ## 6. Verification Before Finishing
 - Run the static production build and fix any TypeScript, framework, or CSS errors.
-- Check that every fact, date, and link matches my LinkedIn PDF and inputs without inventing claims.
+- Check that every provided fact, date, and link matches my LinkedIn PDF and inputs without inventing claims, and ensure any missing info uses clearly labeled placeholders.
+- List every file in \`src/data/\` (and any portrait photo path) that still contains placeholders so I know exactly what to replace.
 - Verify responsive layout on desktop and mobile and confirm /robots.txt, /sitemap.xml, /llms.txt, and JSON-LD render cleanly.`;
 
 const paletteOptionsMarkdown = colorPalettes
@@ -347,7 +349,7 @@ export const promptPage = {
   linkedinTip: {
     badge: "Recommended",
     title: "Upload your LinkedIn profile PDF export with Step 1",
-    body: "Exporting your profile as a PDF gives the AI accurate information.",
+    body: "Exporting your profile as a PDF gives the AI accurate career details—or skip it to generate the site with clearly labeled placeholders you can edit later.",
     steps: [
       "Open your LinkedIn profile, click Resources (or More), and select Save to PDF.",
       "Copy Step 1 below, paste it into your AI coding assistant with your LinkedIn PDF attached (plus your portrait photo and extra links), and choose your framework when prompted.",
