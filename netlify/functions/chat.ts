@@ -1,6 +1,11 @@
 import type { Context } from "@netlify/functions";
 import OpenAI from "openai";
 import {
+  buildErrorLog,
+  buildSuccessLog,
+  saveChatLog,
+} from "../lib/chat-log.ts";
+import {
   buildResponsesParams,
   DEFAULT_OPENAI_MODEL,
   extractAnswerAndSources,
@@ -36,7 +41,7 @@ function jsonResponse(body: unknown, status: number): Response {
   return new Response(JSON.stringify(body), { status, headers });
 }
 
-export default async (req: Request, _context: Context) => {
+export default async (req: Request, context: Context) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { status: 204, headers });
   }
@@ -75,6 +80,8 @@ export default async (req: Request, _context: Context) => {
   );
   const { question, previousResponseId } = parsed.value;
   const client = getOpenAIClient(apiKey);
+  const startedAt = Date.now();
+  let linkedResponseId = previousResponseId;
 
   try {
     let response;
@@ -90,6 +97,7 @@ export default async (req: Request, _context: Context) => {
       );
     } catch (error) {
       if (previousResponseId && isInvalidPreviousResponseError(error)) {
+        linkedResponseId = undefined;
         response = await client.responses.create(
           buildResponsesParams({
             question,
@@ -103,6 +111,7 @@ export default async (req: Request, _context: Context) => {
       }
     }
 
+    const durationMs = Date.now() - startedAt;
     const { answer, sources } = extractAnswerAndSources(response);
     const payload: ChatSuccessResponse = {
       answer,
@@ -111,8 +120,33 @@ export default async (req: Request, _context: Context) => {
       question,
     };
 
+    context.waitUntil(
+      saveChatLog(
+        buildSuccessLog({
+          question,
+          previousResponseId: linkedResponseId,
+          durationMs,
+          response,
+          answer,
+          sources,
+        }),
+      ),
+    );
+
     return jsonResponse(payload, 200);
   } catch (error) {
+    context.waitUntil(
+      saveChatLog(
+        buildErrorLog({
+          question,
+          previousResponseId: linkedResponseId,
+          durationMs: Date.now() - startedAt,
+          model,
+          error,
+        }),
+      ),
+    );
+
     if (error instanceof OpenAI.APIError) {
       console.error("OpenAI Responses API error:", {
         status: error.status,

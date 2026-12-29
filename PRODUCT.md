@@ -28,6 +28,7 @@ Combines an interactive AI chat assistant grounded in Johni's real work (powered
 
 - **Confirmed features:** Hero summary with direct email CTA and chat launcher, Connect & Explore profile links, Featured Projects cards, How I'm Studying evidence cards, chronological Experience timeline (2008–present), slide-over RAG chat drawer (`⌘J` / `Ctrl+J`) backed by OpenAI's Responses API and Vector Store (`netlify/functions/chat.ts`) with inline citations and source references, and static discovery endpoints (`/robots.txt`, `/sitemap.xml`, `/llms.txt`, `/404`).
 - **Runtime configuration:** The chat assistant requires `OPENAI_API_KEY` and `OPENAI_VECTOR_STORE_ID` configured in the Netlify environment (optional `OPENAI_MODEL` override defaults to `gpt-4.1-mini`).
+- **Chat logging:** Questions, answers, and performance data are saved to Netlify Database (`chat_logs`) and deleted after 90 days by a weekly job. No IP address, location, or browser details are stored; the chat drawer tells visitors that chats are saved.
 - **Strict factual constraint:** All career roles, date ranges, employers, projects, tech stacks, and external links must remain strictly factual. Never invent testimonials, metrics, awards, or unverified claims.
 - **AI SEO constraint:** Changes to pages, content, layout, or metadata must keep visible HTML, JSON-LD, and `/llms.txt` factually consistent (`AGENTS.md`).
 

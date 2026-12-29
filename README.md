@@ -75,8 +75,9 @@ src/
   scripts/               # client-side chat logic
   styles/                # tokens + global CSS
 netlify/
-  functions/             # serverless chat endpoint
-  lib/                   # OpenAI RAG validation & citation helpers
+  database/migrations/   # Netlify Database schema
+  functions/             # chat endpoint and scheduled log cleanup
+  lib/                   # OpenAI RAG and chat logging helpers
 tests/                   # unit tests
 ```
 
@@ -127,6 +128,57 @@ Response:
   "question": "What projects has he built?"
 }
 ```
+
+## Chat logs (Netlify Database)
+
+Every question that reaches OpenAI is saved to the `chat_logs` table after the reply is sent: question, answer, cited sources, best search score, response time, tokens, and any error. If saving fails, the chat still works. No IP address, location, or browser details are stored.
+
+A weekly function (`netlify/functions/chat-log-cleanup.ts`) deletes rows older than 90 days, so a row can live for up to about 97 days.
+
+Netlify Database needs a credit-based plan. Netlify creates the database and applies the migrations on deploy. Each deploy preview gets its own copy of production data, which the cleanup does not cover, so delete old previews.
+
+For local development, start Netlify Dev and apply the migrations:
+
+```bash
+npm run dev:netlify
+netlify database migrations apply
+```
+
+### Analyse the data
+
+Open **Data & Storage → Database** in Netlify, choose the production branch, and run SQL:
+
+```sql
+-- Questions the knowledge base may not cover
+SELECT created_at, question, answer, top_score
+FROM chat_logs
+WHERE status = 'ok' AND source_count = 0
+ORDER BY created_at DESC;
+
+-- Slowest answers
+SELECT created_at, duration_ms, model, question
+FROM chat_logs
+ORDER BY duration_ms DESC
+LIMIT 20;
+
+-- Daily volume and error rate
+SELECT created_at::date AS day,
+       count(*) AS questions,
+       round(100.0 * count(*) FILTER (WHERE status = 'error') / count(*), 1) AS error_pct
+FROM chat_logs
+GROUP BY day
+ORDER BY day DESC;
+
+-- Token usage by model
+SELECT model, count(*) AS answers,
+       sum(input_tokens) AS input_tokens,
+       sum(output_tokens) AS output_tokens
+FROM chat_logs
+WHERE status = 'ok'
+GROUP BY model;
+```
+
+To follow a conversation, match a row's `previous_response_id` to an earlier row's `response_id`.
 
 ## Deploy on Netlify
 

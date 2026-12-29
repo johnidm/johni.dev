@@ -51,7 +51,8 @@ export const site = {
     greeting:
       "Ask about Johni's 18+ years in backend engineering, AI/LLM systems, architecture, or projects.",
     placeholder: "Ask about experience, projects, or stack...",
-    disclaimer: "AI-generated content may be inaccurate.",
+    disclaimer:
+      "AI-generated content may be inaccurate. Chats are saved for up to 100 days to improve answers.",
     suggestionsLabel: "Suggested questions — click to run",
     suggestions: [
       { label: "Projects", question: "What projects has he built?" },
