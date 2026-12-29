@@ -76,7 +76,7 @@ src/
   styles/                # tokens + global CSS
 netlify/
   database/migrations/   # Netlify Database schema
-  functions/             # chat endpoint and scheduled log cleanup
+  functions/             # serverless chat endpoint
   lib/                   # OpenAI RAG and chat logging helpers
 tests/                   # unit tests
 ```
@@ -133,9 +133,9 @@ Response:
 
 Every question that reaches OpenAI is saved to the `chat_logs` table after the reply is sent: question, answer, cited sources, best search score, response time, tokens, and any error. If saving fails, the chat still works. No IP address, location, or browser details are stored.
 
-A weekly function (`netlify/functions/chat-log-cleanup.ts`) deletes rows older than 90 days, so a row can live for up to about 97 days.
+Logs do not expire. To remove a chat, delete its row in the Netlify database editor.
 
-Netlify Database needs a credit-based plan. Netlify creates the database and applies the migrations on deploy. Each deploy preview gets its own copy of production data, which the cleanup does not cover, so delete old previews.
+Netlify Database needs a credit-based plan. Netlify creates the database and applies the migrations on deploy. Each deploy preview gets its own copy of production data, so delete old previews.
 
 For local development, start Netlify Dev and apply the migrations:
 

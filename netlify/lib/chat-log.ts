@@ -3,8 +3,6 @@ import OpenAI from "openai";
 import type { Response as OpenAIResponse } from "openai/resources/responses/responses";
 import type { ChatSource } from "./chat-rag.ts";
 
-export const CHAT_LOG_RETENTION_DAYS = 90;
-
 export type ChatLogEntry = {
   status: "ok" | "error";
   question: string;
@@ -144,12 +142,4 @@ export async function saveChatLog(
   } catch (error) {
     logDatabaseError("Failed to save chat log:", error);
   }
-}
-
-export async function deleteExpiredChatLogs(): Promise<void> {
-  const sql = getSql();
-  await sql`
-    DELETE FROM chat_logs
-    WHERE created_at < now() - ${CHAT_LOG_RETENTION_DAYS}::int * interval '1 day'
-  `;
 }
