@@ -93,8 +93,10 @@ Copy `.env.example` to `.env` for local `netlify dev`, and set the same variable
 |---|---|---|---|
 | `OPENAI_API_KEY` | Yes | — | OpenAI API key with access to Responses API and Vector Stores |
 | `OPENAI_VECTOR_STORE_ID` | Yes | — | OpenAI Vector Store ID (`vs_...`) containing the indexed knowledge base |
-| `OPENAI_MODEL` | No | `gpt-4.1-mini` | OpenAI model used by the Responses API |
+| `OPENAI_MODEL` | No | `gpt-6-luna` | OpenAI model used by the Responses API |
+| `OPENAI_REASONING_EFFORT` | No | `low` | Reasoning effort for reasoning models (`none`, `minimal`, `low`, `medium`, `high`) |
 | `OPENAI_MAX_SEARCH_RESULTS` | No | `5` | Maximum `file_search` chunks retrieved per turn (clamped `1`–`10`) |
+| `OPENAI_SEARCH_SCORE_THRESHOLD` | No | `0.35` | Minimum `file_search` relevance score threshold (clamped `0`–`1`) |
 
 ### Endpoint
 
@@ -105,11 +107,12 @@ Request:
 ```json
 {
   "question": "What projects has he built?",
-  "previousResponseId": "resp_..."
+  "previousResponseId": "resp_...",
+  "sessionId": "550e8400-e29b-41d4-a716-446655440000"
 }
 ```
 
-(`previousResponseId` is optional and used automatically by the chat UI for multi-turn context.)
+(`previousResponseId` is optional for multi-turn context; `sessionId` is an ephemeral non-PII tab identifier passed as OpenAI `safety_identifier`.)
 
 Response:
 

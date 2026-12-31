@@ -1,18 +1,33 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, it, mock } from "node:test";
 import type { Context } from "@netlify/functions";
-import type { Response as OpenAIResponse } from "openai/resources/responses/responses";
-import chatHandler from "../netlify/functions/chat.ts";
+import OpenAI from "openai";
+import type {
+  Response as OpenAIResponse,
+  ResponseCreateParamsNonStreaming,
+} from "openai/resources/responses/responses";
+import chatHandler, {
+  createChatHandler,
+  type ChatOpenAIClient,
+} from "../netlify/functions/chat.ts";
+import type { ChatLogEntry } from "../netlify/lib/chat-log.ts";
 import {
   buildResponsesParams,
+  COMPACT_THRESHOLD,
   DEFAULT_MAX_SEARCH_RESULTS,
   DEFAULT_OPENAI_MODEL,
+  DEFAULT_REASONING_EFFORT,
+  DEFAULT_SEARCH_SCORE_THRESHOLD,
   extractAnswerAndSources,
   formatSourceLabel,
   isInvalidPreviousResponseError,
+  MAX_OUTPUT_TOKENS,
   MAX_QUESTION_LENGTH,
+  MAX_TOOL_CALLS,
   parseChatRequest,
   parseMaxSearchResults,
+  parseReasoningEffort,
+  parseSearchScoreThreshold,
   RAG_INSTRUCTIONS,
 } from "../netlify/lib/chat-rag.ts";
 
@@ -51,6 +66,26 @@ describe("parseChatRequest", () => {
     assert.equal(result.ok, false);
   });
 
+  it("accepts a valid sessionId and rejects malformed ones", () => {
+    const valid = parseChatRequest({
+      question: "What is his stack?",
+      sessionId: "550e8400-e29b-41d4-a716-446655440000",
+    });
+    assert.deepEqual(valid, {
+      ok: true,
+      value: {
+        question: "What is his stack?",
+        sessionId: "550e8400-e29b-41d4-a716-446655440000",
+      },
+    });
+
+    const invalid = parseChatRequest({
+      question: "What is his stack?",
+      sessionId: "bad session id!",
+    });
+    assert.equal(invalid.ok, false);
+  });
+
   it("rejects malformed previousResponseId values", () => {
     const result = parseChatRequest({
       question: "Follow up",
@@ -73,40 +108,82 @@ describe("parseMaxSearchResults", () => {
   });
 });
 
+describe("parseSearchScoreThreshold & parseReasoningEffort", () => {
+  it("clamps score thresholds between 0 and 1 and falls back to default", () => {
+    assert.equal(
+      parseSearchScoreThreshold(undefined),
+      DEFAULT_SEARCH_SCORE_THRESHOLD,
+    );
+    assert.equal(
+      parseSearchScoreThreshold("not-a-number"),
+      DEFAULT_SEARCH_SCORE_THRESHOLD,
+    );
+    assert.equal(parseSearchScoreThreshold("-0.5"), 0);
+    assert.equal(parseSearchScoreThreshold("0.45"), 0.45);
+    assert.equal(parseSearchScoreThreshold("1.8"), 1);
+  });
+
+  it("validates reasoning effort values and falls back to low", () => {
+    assert.equal(parseReasoningEffort(undefined), DEFAULT_REASONING_EFFORT);
+    assert.equal(parseReasoningEffort("INVALID"), DEFAULT_REASONING_EFFORT);
+    assert.equal(parseReasoningEffort("NONE"), "none");
+    assert.equal(parseReasoningEffort(" medium "), "medium");
+  });
+});
+
 describe("buildResponsesParams", () => {
-  it("configures Responses API with forced file_search and vector_store_ids", () => {
+  it("configures Responses API with reasoning, compaction, ranking, and guardrails", () => {
     const params = buildResponsesParams({
       question: "What is Johni's stack?",
       vectorStoreId: "vs_test123",
       model: DEFAULT_OPENAI_MODEL,
       maxSearchResults: 6,
+      scoreThreshold: 0.4,
+      reasoningEffort: "low",
       previousResponseId: "resp_prev12345",
+      safetyIdentifier: "session_12345678",
     });
 
-    assert.equal(params.model, DEFAULT_OPENAI_MODEL);
+    assert.equal(params.model, "gpt-6-luna");
     assert.equal(params.instructions, RAG_INSTRUCTIONS);
     assert.equal(params.input, "What is Johni's stack?");
     assert.equal(params.previous_response_id, "resp_prev12345");
+    assert.equal(params.safety_identifier, "session_12345678");
+    assert.deepEqual(params.reasoning, { effort: "low" });
     assert.deepEqual(params.tools, [
       {
         type: "file_search",
         vector_store_ids: ["vs_test123"],
         max_num_results: 6,
+        ranking_options: {
+          ranker: "auto",
+          score_threshold: 0.4,
+        },
       },
     ]);
     assert.deepEqual(params.tool_choice, { type: "file_search" });
+    assert.equal(params.max_tool_calls, MAX_TOOL_CALLS);
     assert.deepEqual(params.include, ["file_search_call.results"]);
-    assert.equal(params.truncation, "auto");
+    assert.deepEqual(params.context_management, [
+      {
+        type: "compaction",
+        compact_threshold: COMPACT_THRESHOLD,
+      },
+    ]);
+    assert.equal("truncation" in params, false);
+    assert.equal(params.max_output_tokens, MAX_OUTPUT_TOKENS);
   });
 
-  it("omits previous_response_id on the first turn", () => {
+  it("omits previous_response_id on the first turn and omits reasoning for gpt-4 models", () => {
     const params = buildResponsesParams({
       question: "Hello",
       vectorStoreId: "vs_test123",
-      model: DEFAULT_OPENAI_MODEL,
+      model: "gpt-4.1-mini",
     });
 
     assert.equal("previous_response_id" in params, false);
+    assert.equal("reasoning" in params, false);
+    assert.equal("safety_identifier" in params, false);
   });
 });
 
@@ -314,6 +391,31 @@ describe("extractAnswerAndSources", () => {
     assert.deepEqual(result.sources, []);
   });
 
+  it("extracts refusal content parts explicitly instead of discarding them", () => {
+    const mockResponse = {
+      output_text: "",
+      output: [
+        {
+          id: "msg_1",
+          type: "message",
+          role: "assistant",
+          status: "completed",
+          content: [
+            {
+              type: "refusal",
+              refusal: "I cannot assist with that request.",
+            },
+          ],
+        },
+      ],
+    } as unknown as Pick<OpenAIResponse, "output" | "output_text">;
+
+    const result = extractAnswerAndSources(mockResponse);
+    assert.equal(result.answer, "I cannot assist with that request.");
+    assert.equal(result.usedFallback, false);
+    assert.deepEqual(result.sources, []);
+  });
+
   it("falls back gracefully when response has no output items", () => {
     const mockResponse = {
       output_text: "",
@@ -322,6 +424,7 @@ describe("extractAnswerAndSources", () => {
 
     const result = extractAnswerAndSources(mockResponse);
     assert.ok(result.answer.length > 0);
+    assert.equal(result.usedFallback, true);
     assert.deepEqual(result.sources, []);
   });
 });
@@ -408,5 +511,410 @@ describe("chat Netlify function handler", () => {
       if (prevKey !== undefined) process.env.OPENAI_API_KEY = prevKey;
       if (prevStore !== undefined) process.env.OPENAI_VECTOR_STORE_ID = prevStore;
     }
+  });
+});
+
+describe("createChatHandler OpenAI orchestration", () => {
+  async function withOpenAIEnv(fn: () => Promise<void>) {
+    const prevKey = process.env.OPENAI_API_KEY;
+    const prevStore = process.env.OPENAI_VECTOR_STORE_ID;
+    const prevModel = process.env.OPENAI_MODEL;
+    process.env.OPENAI_API_KEY = "sk-test-key";
+    process.env.OPENAI_VECTOR_STORE_ID = "vs_test123";
+    delete process.env.OPENAI_MODEL;
+
+    try {
+      await fn();
+    } finally {
+      if (prevKey !== undefined) process.env.OPENAI_API_KEY = prevKey;
+      else delete process.env.OPENAI_API_KEY;
+      if (prevStore !== undefined) process.env.OPENAI_VECTOR_STORE_ID = prevStore;
+      else delete process.env.OPENAI_VECTOR_STORE_ID;
+      if (prevModel !== undefined) process.env.OPENAI_MODEL = prevModel;
+      else delete process.env.OPENAI_MODEL;
+    }
+  }
+
+  function createWaitUntilContext() {
+    const pending: Promise<unknown>[] = [];
+    const context = {
+      waitUntil(promise: Promise<unknown>) {
+        pending.push(promise);
+      },
+    } as unknown as Context;
+    return { context, flush: () => Promise.all(pending) };
+  }
+
+  it("returns 200 with citations, passes signal & safety_identifier, and logs via waitUntil", async () => {
+    await withOpenAIEnv(async () => {
+      const calls: Array<{
+        body: ResponseCreateParamsNonStreaming;
+        signal?: AbortSignal;
+      }> = [];
+      const logged: ChatLogEntry[] = [];
+      const stubClient: ChatOpenAIClient = {
+        responses: {
+          async create(body, options) {
+            calls.push({ body, signal: options?.signal });
+            return {
+              id: "resp_success12345",
+              model: "gpt-6-luna",
+              status: "completed",
+              output_text: "Johni built antenna.show.",
+              output: [
+                {
+                  id: "msg_1",
+                  type: "message",
+                  role: "assistant",
+                  status: "completed",
+                  content: [
+                    {
+                      type: "output_text",
+                      text: "Johni built antenna.show.",
+                      annotations: [
+                        {
+                          type: "file_citation",
+                          file_id: "file-proj",
+                          filename: "projects.md",
+                          index: 24,
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+              usage: {
+                input_tokens: 200,
+                output_tokens: 50,
+                input_tokens_details: { cached_tokens: 80 },
+                output_tokens_details: { reasoning_tokens: 12 },
+              },
+            } as unknown as OpenAIResponse;
+          },
+        },
+      };
+
+      const handler = createChatHandler({
+        getClient: () => stubClient,
+        saveLog: async (entry) => {
+          logged.push(entry);
+        },
+      });
+      const { context, flush } = createWaitUntilContext();
+
+      const res = await handler(
+        new Request("https://johni.dev/.netlify/functions/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            question: "What projects has he built?",
+            sessionId: "sess_12345678",
+          }),
+        }),
+        context,
+      );
+      await flush();
+
+      assert.equal(res.status, 200);
+      assert.equal(calls.length, 1);
+      assert.equal(calls[0]?.body.safety_identifier, "sess_12345678");
+      assert.ok(calls[0]?.signal instanceof AbortSignal);
+
+      const data = (await res.json()) as {
+        answer: string;
+        responseId: string;
+        sources: Array<{ label: string }>;
+      };
+      assert.equal(data.answer, "Johni built antenna.show [1].");
+      assert.equal(data.responseId, "resp_success12345");
+      assert.equal(data.sources[0]?.label, "projects.md");
+      assert.equal(logged.length, 1);
+      assert.equal(logged[0]?.status, "ok");
+      assert.equal(logged[0]?.cachedTokens, 80);
+      assert.equal(logged[0]?.reasoningTokens, 12);
+    });
+  });
+
+  it("retries without previous_response_id when OpenAI reports it invalid", async () => {
+    await withOpenAIEnv(async () => {
+      const seenPrevIds: Array<string | null | undefined> = [];
+      const logged: ChatLogEntry[] = [];
+      let attempt = 0;
+
+      const stubClient: ChatOpenAIClient = {
+        responses: {
+          async create(body) {
+            seenPrevIds.push(body.previous_response_id);
+            attempt += 1;
+            if (attempt === 1) {
+              throw new OpenAI.BadRequestError(
+                400,
+                {
+                  message: "Previous response with id 'resp_expired123' not found.",
+                  param: "previous_response_id",
+                },
+                "Previous response with id 'resp_expired123' not found.",
+                new Headers(),
+              );
+            }
+            return {
+              id: "resp_fresh12345",
+              model: "gpt-6-luna",
+              status: "completed",
+              output_text: "Fresh answer.",
+              output: [],
+            } as unknown as OpenAIResponse;
+          },
+        },
+      };
+
+      const handler = createChatHandler({
+        getClient: () => stubClient,
+        saveLog: async (entry) => {
+          logged.push(entry);
+        },
+      });
+      const { context, flush } = createWaitUntilContext();
+
+      const res = await handler(
+        new Request("https://johni.dev/.netlify/functions/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            question: "Tell me more",
+            previousResponseId: "resp_expired123",
+          }),
+        }),
+        context,
+      );
+      await flush();
+
+      assert.equal(res.status, 200);
+      assert.deepEqual(seenPrevIds, ["resp_expired123", undefined]);
+      assert.equal(logged[0]?.previousResponseId, null);
+    });
+  });
+
+  it("returns 502 and logs error when OpenAI returns response.status === 'failed'", async () => {
+    await withOpenAIEnv(async () => {
+      const consoleError = mock.method(console, "error", () => {});
+      const logged: ChatLogEntry[] = [];
+      try {
+        const handler = createChatHandler({
+          getClient: () => ({
+            responses: {
+              async create() {
+                return {
+                  id: "resp_failed12345",
+                  model: "gpt-6-luna",
+                  status: "failed",
+                  error: { code: "server_error", message: "Upstream failure" },
+                  output_text: "",
+                  output: [],
+                } as unknown as OpenAIResponse;
+              },
+            },
+          }),
+          saveLog: async (entry) => {
+            logged.push(entry);
+          },
+        });
+        const { context, flush } = createWaitUntilContext();
+
+        const res = await handler(
+          new Request("https://johni.dev/.netlify/functions/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ question: "Hello" }),
+          }),
+          context,
+        );
+        await flush();
+
+        assert.equal(res.status, 502);
+        assert.equal(logged[0]?.status, "error");
+        assert.equal(logged[0]?.errorCode, "server_error");
+      } finally {
+        consoleError.mock.restore();
+      }
+    });
+  });
+
+  it("does not advance responseId on incomplete partial responses and fails empty incomplete ones", async () => {
+    await withOpenAIEnv(async () => {
+      const consoleWarn = mock.method(console, "warn", () => {});
+      const consoleError = mock.method(console, "error", () => {});
+      const logged: ChatLogEntry[] = [];
+      try {
+        const partialHandler = createChatHandler({
+          getClient: () => ({
+            responses: {
+              async create() {
+                return {
+                  id: "resp_partial123",
+                  model: "gpt-6-luna",
+                  status: "incomplete",
+                  incomplete_details: { reason: "max_output_tokens" },
+                  output_text: "Partial answer...",
+                  output: [],
+                } as unknown as OpenAIResponse;
+              },
+            },
+          }),
+          saveLog: async (entry) => {
+            logged.push(entry);
+          },
+        });
+        const { context, flush } = createWaitUntilContext();
+
+        const partialRes = await partialHandler(
+          new Request("https://johni.dev/.netlify/functions/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ question: "Summarize everything" }),
+          }),
+          context,
+        );
+        await flush();
+
+        assert.equal(partialRes.status, 200);
+        const partialData = (await partialRes.json()) as {
+          answer: string;
+          responseId: string;
+        };
+        assert.equal(partialData.answer, "Partial answer...");
+        assert.equal(partialData.responseId, "");
+
+        const emptyHandler = createChatHandler({
+          getClient: () => ({
+            responses: {
+              async create() {
+                return {
+                  id: "resp_empty123",
+                  model: "gpt-6-luna",
+                  status: "incomplete",
+                  incomplete_details: { reason: "max_output_tokens" },
+                  output_text: "",
+                  output: [],
+                } as unknown as OpenAIResponse;
+              },
+            },
+          }),
+          saveLog: async (entry) => {
+            logged.push(entry);
+          },
+        });
+
+        const emptyRes = await emptyHandler(
+          new Request("https://johni.dev/.netlify/functions/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ question: "Summarize everything" }),
+          }),
+          context,
+        );
+        await flush();
+
+        assert.equal(emptyRes.status, 502);
+        assert.equal(logged[1]?.errorCode, "incomplete_max_output_tokens");
+      } finally {
+        consoleWarn.mock.restore();
+        consoleError.mock.restore();
+      }
+    });
+  });
+
+  it("maps 429 RateLimitError to 429, timeouts to 504, and client aborts to 499", async () => {
+    await withOpenAIEnv(async () => {
+      const consoleError = mock.method(console, "error", () => {});
+      const logged: ChatLogEntry[] = [];
+      try {
+        const { context, flush } = createWaitUntilContext();
+
+        const rateLimitHandler = createChatHandler({
+          getClient: () => ({
+            responses: {
+              async create() {
+                throw new OpenAI.RateLimitError(
+                  429,
+                  { code: "rate_limit_exceeded" },
+                  "Too many requests",
+                  new Headers({ "x-request-id": "req_429_test" }),
+                );
+              },
+            },
+          }),
+          saveLog: async (entry) => {
+            logged.push(entry);
+          },
+        });
+
+        const rateRes = await rateLimitHandler(
+          new Request("https://johni.dev/.netlify/functions/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ question: "Hi" }),
+          }),
+          context,
+        );
+        assert.equal(rateRes.status, 429);
+
+        const timeoutHandler = createChatHandler({
+          getClient: () => ({
+            responses: {
+              async create() {
+                throw new OpenAI.APIConnectionTimeoutError();
+              },
+            },
+          }),
+          saveLog: async (entry) => {
+            logged.push(entry);
+          },
+        });
+
+        const timeoutRes = await timeoutHandler(
+          new Request("https://johni.dev/.netlify/functions/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ question: "Hi" }),
+          }),
+          context,
+        );
+        assert.equal(timeoutRes.status, 504);
+
+        const clientController = new AbortController();
+        const abortHandler = createChatHandler({
+          getClient: () => ({
+            responses: {
+              async create() {
+                clientController.abort();
+                throw new OpenAI.APIUserAbortError();
+              },
+            },
+          }),
+          saveLog: async (entry) => {
+            logged.push(entry);
+          },
+        });
+
+        const abortRes = await abortHandler(
+          new Request("https://johni.dev/.netlify/functions/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ question: "Hi" }),
+            signal: clientController.signal,
+          }),
+          context,
+        );
+        await flush();
+
+        assert.equal(abortRes.status, 499);
+        assert.equal(logged.length, 2);
+        assert.equal(logged[0]?.errorStatus, 429);
+        assert.equal(logged[1]?.errorCode, "timeout");
+      } finally {
+        consoleError.mock.restore();
+      }
+    });
   });
 });
