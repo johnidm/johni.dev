@@ -1,12 +1,10 @@
 import type { APIRoute } from "astro";
-import { site } from "../data/site";
-import { connectLinks } from "../data/connect";
-import { projects } from "../data/projects";
-import { studyTopics } from "../data/studying";
-import { experience } from "../data/experience";
-import { promptPage } from "../data/prompt";
-
-export const prerender = true;
+import { site } from "../data/site.ts";
+import { connectLinks } from "../data/connect.ts";
+import { projects } from "../data/projects.ts";
+import { studyTopics } from "../data/studying.ts";
+import { experience } from "../data/experience.ts";
+import { promptPage } from "../data/prompt.ts";
 
 export const GET: APIRoute = ({ site: astroSite }) => {
   const baseUrl = (astroSite ?? new URL("https://johni.dev")).toString().replace(/\/$/, "");
