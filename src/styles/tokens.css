@@ -10,5 +10,5 @@
   --accent-soft: #fbe3e1;
   --radius: 16px;
   --maxw: 1100px;
-  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 }

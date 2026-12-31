@@ -22,11 +22,6 @@
     Cache-Control = "public, max-age=31536000, immutable"
 
 [[headers]]
-  for = "/johni.jpg"
-  [headers.values]
-    Cache-Control = "public, max-age=86400"
-
-[[headers]]
   for = "/og-image.png"
   [headers.values]
     Cache-Control = "public, max-age=86400"
