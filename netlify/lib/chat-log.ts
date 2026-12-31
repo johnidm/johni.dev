@@ -13,6 +13,8 @@ export type ChatLogEntry = {
   durationMs: number;
   inputTokens: number | null;
   outputTokens: number | null;
+  cachedTokens: number | null;
+  reasoningTokens: number | null;
   sources: ChatSource[];
   topScore: number | null;
   errorStatus: number | null;
@@ -64,10 +66,19 @@ function findTopScore(output: OpenAIResponse["output"]): number | null {
 }
 
 function getErrorCode(error: unknown): string {
+  if (error instanceof OpenAI.APIUserAbortError) return "aborted";
   if (error instanceof OpenAI.APIConnectionTimeoutError) return "timeout";
   if (error instanceof OpenAI.APIConnectionError) return "connection_error";
   if (error instanceof OpenAI.APIError) {
     return error.code ?? error.type ?? "api_error";
+  }
+  if (
+    error &&
+    typeof error === "object" &&
+    "code" in error &&
+    typeof (error as { code?: unknown }).code === "string"
+  ) {
+    return (error as { code: string }).code;
   }
   return "unexpected_error";
 }
@@ -90,6 +101,9 @@ export function buildSuccessLog(
     durationMs: options.durationMs,
     inputTokens: response.usage?.input_tokens ?? null,
     outputTokens: response.usage?.output_tokens ?? null,
+    cachedTokens: response.usage?.input_tokens_details?.cached_tokens ?? null,
+    reasoningTokens:
+      response.usage?.output_tokens_details?.reasoning_tokens ?? null,
     sources: options.sources,
     topScore: findTopScore(response.output),
     errorStatus: null,
@@ -111,6 +125,8 @@ export function buildErrorLog(
     durationMs: options.durationMs,
     inputTokens: null,
     outputTokens: null,
+    cachedTokens: null,
+    reasoningTokens: null,
     sources: [],
     topScore: null,
     errorStatus:
@@ -129,12 +145,14 @@ export async function saveChatLog(
     await sql`
       INSERT INTO chat_logs (
         status, question, answer, response_id, previous_response_id, model,
-        duration_ms, input_tokens, output_tokens, sources, source_count,
-        top_score, error_status, error_code
+        duration_ms, input_tokens, output_tokens, cached_tokens,
+        reasoning_tokens, sources, source_count, top_score, error_status,
+        error_code
       ) VALUES (
         ${entry.status}, ${entry.question}, ${entry.answer},
         ${entry.responseId}, ${entry.previousResponseId}, ${entry.model},
         ${entry.durationMs}, ${entry.inputTokens}, ${entry.outputTokens},
+        ${entry.cachedTokens}, ${entry.reasoningTokens},
         ${JSON.stringify(entry.sources)}::jsonb, ${entry.sources.length},
         ${entry.topScore}, ${entry.errorStatus}, ${entry.errorCode}
       )

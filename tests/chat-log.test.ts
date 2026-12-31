@@ -27,7 +27,12 @@ describe("buildSuccessLog", () => {
       response: {
         id: "resp_current",
         model: "test-model",
-        usage: { input_tokens: 300, output_tokens: 40 },
+        usage: {
+          input_tokens: 300,
+          output_tokens: 40,
+          input_tokens_details: { cached_tokens: 120 },
+          output_tokens_details: { reasoning_tokens: 18 },
+        },
         output: [
           { type: "file_search_call", results: [{ score: 0.4 }, { score: 0.9 }] },
         ],
@@ -44,6 +49,8 @@ describe("buildSuccessLog", () => {
       durationMs: 1200,
       inputTokens: 300,
       outputTokens: 40,
+      cachedTokens: 120,
+      reasoningTokens: 18,
       sources: [source],
       topScore: 0.9,
       errorStatus: null,
@@ -66,6 +73,8 @@ describe("buildSuccessLog", () => {
 
     assert.equal(entry.inputTokens, null);
     assert.equal(entry.outputTokens, null);
+    assert.equal(entry.cachedTokens, null);
+    assert.equal(entry.reasoningTokens, null);
     assert.equal(entry.topScore, null);
     assert.equal(entry.previousResponseId, null);
   });
@@ -88,8 +97,9 @@ describe("buildErrorLog", () => {
     assert.equal(entry.errorCode, "rate_limit_exceeded");
   });
 
-  it("identifies timeouts, connection failures and unexpected errors", () => {
+  it("identifies aborts, timeouts, connection failures and unexpected errors", () => {
     const codeFor = (error: unknown) => buildErrorLog({ ...base, error }).errorCode;
+    assert.equal(codeFor(new OpenAI.APIUserAbortError()), "aborted");
     assert.equal(codeFor(new OpenAI.APIConnectionTimeoutError()), "timeout");
     assert.equal(
       codeFor(new OpenAI.APIConnectionError({ message: "offline" })),

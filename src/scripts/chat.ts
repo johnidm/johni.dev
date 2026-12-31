@@ -29,8 +29,16 @@ type ChatElements = {
   clearBtn: HTMLButtonElement;
 };
 
+function createSessionId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `sess_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`;
+}
+
 let isAsking = false;
 let previousResponseId: string | null = null;
+let sessionId = createSessionId();
 let activeController: AbortController | null = null;
 
 function scrollToBottom(body: HTMLElement) {
@@ -78,6 +86,7 @@ function clearChat(elements: ChatElements) {
     activeController = null;
   }
   previousResponseId = null;
+  sessionId = createSessionId();
   setAsking(elements, false);
   hideTyping();
   win.replaceChildren();
@@ -279,6 +288,7 @@ async function ask(elements: ChatElements, question: string) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         question,
+        sessionId,
         ...(previousResponseId ? { previousResponseId } : {}),
       }),
       signal: controller.signal,

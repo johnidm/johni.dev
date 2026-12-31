@@ -1,0 +1,3 @@
+ALTER TABLE chat_logs
+  ADD COLUMN IF NOT EXISTS cached_tokens INTEGER,
+  ADD COLUMN IF NOT EXISTS reasoning_tokens INTEGER;

@@ -3,12 +3,32 @@ import type {
   ResponseCreateParamsNonStreaming,
 } from "openai/resources/responses/responses";
 
-export const DEFAULT_OPENAI_MODEL = "gpt-4.1-mini";
+export const DEFAULT_OPENAI_MODEL = "gpt-6-luna";
 export const DEFAULT_MAX_SEARCH_RESULTS = 5;
+export const DEFAULT_SEARCH_SCORE_THRESHOLD = 0.35;
+export const DEFAULT_REASONING_EFFORT = "low" as const;
 export const MAX_QUESTION_LENGTH = 1000;
-export const MAX_OUTPUT_TOKENS = 800;
+export const MAX_OUTPUT_TOKENS = 1600;
+export const MAX_TOOL_CALLS = 2;
+export const COMPACT_THRESHOLD = 32_000;
 
 const RESPONSE_ID_PATTERN = /^resp_[a-zA-Z0-9_-]{8,128}$/;
+const SESSION_ID_PATTERN = /^[a-zA-Z0-9_-]{8,128}$/;
+
+export type SupportedReasoningEffort =
+  | "none"
+  | "minimal"
+  | "low"
+  | "medium"
+  | "high";
+
+const SUPPORTED_REASONING_EFFORTS = new Set<SupportedReasoningEffort>([
+  "none",
+  "minimal",
+  "low",
+  "medium",
+  "high",
+]);
 
 export const RAG_INSTRUCTIONS = [
   "You are the AI assistant for Johni Douglas Marangon's personal portfolio (johni.dev), helping recruiters, hiring managers, and visitors learn about his background, experience, projects, and technical expertise.",
@@ -25,11 +45,13 @@ export const RAG_INSTRUCTIONS = [
 export type ChatRequestPayload = {
   question?: unknown;
   previousResponseId?: unknown;
+  sessionId?: unknown;
 };
 
 export type ValidatedChatRequest = {
   question: string;
   previousResponseId?: string;
+  sessionId?: string;
 };
 
 export type ParseChatRequestResult =
@@ -88,11 +110,28 @@ export function parseChatRequest(body: unknown): ParseChatRequestResult {
     previousResponseId = trimmedId;
   }
 
+  let sessionId: string | undefined;
+  if (
+    payload.sessionId !== undefined &&
+    payload.sessionId !== null &&
+    payload.sessionId !== ""
+  ) {
+    if (typeof payload.sessionId !== "string") {
+      return { ok: false, error: "Invalid sessionId" };
+    }
+    const trimmedSessionId = payload.sessionId.trim();
+    if (!SESSION_ID_PATTERN.test(trimmedSessionId)) {
+      return { ok: false, error: "Invalid sessionId" };
+    }
+    sessionId = trimmedSessionId;
+  }
+
   return {
     ok: true,
     value: {
       question,
       ...(previousResponseId ? { previousResponseId } : {}),
+      ...(sessionId ? { sessionId } : {}),
     },
   };
 }
@@ -104,13 +143,44 @@ export function parseMaxSearchResults(raw: string | undefined): number {
   return Math.min(10, Math.max(1, parsed));
 }
 
+export function parseSearchScoreThreshold(raw: string | undefined): number {
+  if (!raw) return DEFAULT_SEARCH_SCORE_THRESHOLD;
+  const parsed = Number.parseFloat(raw);
+  if (!Number.isFinite(parsed)) return DEFAULT_SEARCH_SCORE_THRESHOLD;
+  return Math.min(1, Math.max(0, parsed));
+}
+
+export function parseReasoningEffort(
+  raw: string | undefined,
+): SupportedReasoningEffort {
+  const normalized = raw?.trim().toLowerCase();
+  if (
+    normalized &&
+    SUPPORTED_REASONING_EFFORTS.has(normalized as SupportedReasoningEffort)
+  ) {
+    return normalized as SupportedReasoningEffort;
+  }
+  return DEFAULT_REASONING_EFFORT;
+}
+
+export function supportsReasoningEffort(model: string): boolean {
+  return !/^gpt-4(?:[.-]|$)/i.test(model.trim());
+}
+
 export function buildResponsesParams(options: {
   question: string;
   vectorStoreId: string;
   model: string;
   maxSearchResults?: number;
+  scoreThreshold?: number;
+  reasoningEffort?: SupportedReasoningEffort;
   previousResponseId?: string;
+  safetyIdentifier?: string;
 }): ResponseCreateParamsNonStreaming {
+  const scoreThreshold =
+    options.scoreThreshold ?? DEFAULT_SEARCH_SCORE_THRESHOLD;
+  const reasoningEffort = options.reasoningEffort ?? DEFAULT_REASONING_EFFORT;
+
   return {
     model: options.model,
     instructions: RAG_INSTRUCTIONS,
@@ -118,16 +188,32 @@ export function buildResponsesParams(options: {
     ...(options.previousResponseId
       ? { previous_response_id: options.previousResponseId }
       : {}),
+    ...(supportsReasoningEffort(options.model)
+      ? { reasoning: { effort: reasoningEffort } }
+      : {}),
+    ...(options.safetyIdentifier
+      ? { safety_identifier: options.safetyIdentifier }
+      : {}),
     tools: [
       {
         type: "file_search",
         vector_store_ids: [options.vectorStoreId],
         max_num_results: options.maxSearchResults ?? DEFAULT_MAX_SEARCH_RESULTS,
+        ranking_options: {
+          ranker: "auto",
+          score_threshold: scoreThreshold,
+        },
       },
     ],
     tool_choice: { type: "file_search" },
+    max_tool_calls: MAX_TOOL_CALLS,
     include: ["file_search_call.results"],
-    truncation: "auto",
+    context_management: [
+      {
+        type: "compaction",
+        compact_threshold: COMPACT_THRESHOLD,
+      },
+    ],
     max_output_tokens: MAX_OUTPUT_TOKENS,
   };
 }
@@ -185,6 +271,7 @@ function injectCitations(
 export type ExtractAnswerResult = {
   answer: string;
   sources: ChatSource[];
+  usedFallback: boolean;
 };
 
 const EMPTY_RESPONSE_FALLBACK =
@@ -238,6 +325,14 @@ export function extractAnswerAndSources(
     if (item.type !== "message" || !Array.isArray(item.content)) continue;
 
     for (const part of item.content) {
+      if (part.type === "refusal") {
+        const refusalText = part.refusal?.trim();
+        if (refusalText) {
+          renderedParts.push(refusalText);
+        }
+        continue;
+      }
+
       if (part.type !== "output_text") continue;
 
       const rawText = part.text ?? "";
@@ -261,12 +356,12 @@ export function extractAnswerAndSources(
     }
   }
 
-  const answer =
-    renderedParts.join("\n\n").trim() ||
-    response.output_text?.trim() ||
-    EMPTY_RESPONSE_FALLBACK;
+  const extracted =
+    renderedParts.join("\n\n").trim() || response.output_text?.trim() || "";
+  const usedFallback = extracted.length === 0;
+  const answer = usedFallback ? EMPTY_RESPONSE_FALLBACK : extracted;
 
-  return { answer, sources };
+  return { answer, sources, usedFallback };
 }
 
 export function isInvalidPreviousResponseError(error: unknown): boolean {
