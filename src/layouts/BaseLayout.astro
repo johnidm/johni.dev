@@ -2,7 +2,7 @@
 import { Font, getImage } from "astro:assets";
 import "../styles/global.css";
 import johniPhoto from "../assets/johni.jpg";
-import { site } from "../data/site";
+import { getSiteOrigin, site } from "../data/site";
 import { connectLinks } from "../data/connect";
 import { experience } from "../data/experience";
 import Chat from "../components/sections/Chat.astro";
@@ -23,109 +23,113 @@ const {
   breadcrumbName,
 } = Astro.props;
 
-const origin = (Astro.site ?? new URL("https://johni.dev")).toString().replace(/\/$/, "");
+const origin = getSiteOrigin(Astro.site);
 const canonicalUrl = new URL(Astro.url.pathname, `${origin}/`).href;
-const optimizedPortrait = await getImage({ src: johniPhoto, format: "jpeg" });
-const personImageUrl = new URL(optimizedPortrait.src, `${origin}/`).href;
 const ogImageUrl = new URL("/og-image.png", `${origin}/`).href;
-const currentCompany = experience[0]?.company;
 
-const websiteNode = {
-  "@type": "WebSite",
-  "@id": `${origin}/#website`,
-  url: `${origin}/`,
-  name: site.fullName,
-  description: site.description,
-  inLanguage: "en",
-};
+let jsonLd: Record<string, unknown> | null = null;
+if (!noindex) {
+  const optimizedPortrait = await getImage({ src: johniPhoto, format: "jpeg" });
+  const personImageUrl = new URL(optimizedPortrait.src, `${origin}/`).href;
+  const currentCompany = experience[0]?.company;
 
-const personNode = {
-  "@type": "Person",
-  "@id": `${origin}/#person`,
-  name: site.fullName,
-  alternateName: site.hero.name,
-  jobTitle: site.jobTitle,
-  description: site.description,
-  url: `${origin}/`,
-  image: personImageUrl,
-  email: site.email.href,
-  address: {
-    "@type": "PostalAddress",
-    addressLocality: "Florianópolis",
-    addressRegion: "SC",
-    addressCountry: "BR",
-  },
-  ...(currentCompany
-    ? {
-        worksFor: {
-          "@type": "Organization",
-          name: currentCompany,
-        },
-      }
-    : {}),
-  knowsAbout: [...site.knowsAbout],
-  sameAs: connectLinks.map((link) => link.href),
-};
+  const websiteNode = {
+    "@type": "WebSite",
+    "@id": `${origin}/#website`,
+    url: `${origin}/`,
+    name: site.fullName,
+    description: site.description,
+    inLanguage: "en",
+  };
 
-const jsonLd =
-  pageType === "profile"
-    ? {
-        "@context": "https://schema.org",
-        "@graph": [
-          websiteNode,
-          {
-            "@type": "ProfilePage",
-            "@id": `${origin}/#profilepage`,
-            url: canonicalUrl,
-            name: title,
-            description,
-            dateModified: site.hero.lastUpdatedIso,
-            inLanguage: "en",
-            isPartOf: { "@id": `${origin}/#website` },
-            mainEntity: { "@id": `${origin}/#person` },
+  const personNode = {
+    "@type": "Person",
+    "@id": `${origin}/#person`,
+    name: site.fullName,
+    alternateName: site.hero.name,
+    jobTitle: site.jobTitle,
+    description: site.description,
+    url: `${origin}/`,
+    image: personImageUrl,
+    email: site.email.href,
+    address: {
+      "@type": "PostalAddress",
+      addressLocality: "Florianópolis",
+      addressRegion: "SC",
+      addressCountry: "BR",
+    },
+    ...(currentCompany
+      ? {
+          worksFor: {
+            "@type": "Organization",
+            name: currentCompany,
           },
-          personNode,
-        ],
-      }
-    : {
-        "@context": "https://schema.org",
-        "@graph": [
-          websiteNode,
-          {
-            "@type": "WebPage",
-            "@id": `${canonicalUrl}#webpage`,
-            url: canonicalUrl,
-            name: title,
-            description,
-            dateModified: site.hero.lastUpdatedIso,
-            inLanguage: "en",
-            isPartOf: { "@id": `${origin}/#website` },
-            author: { "@id": `${origin}/#person` },
-          },
-          ...(breadcrumbName
-            ? [
-                {
-                  "@type": "BreadcrumbList",
-                  itemListElement: [
-                    {
-                      "@type": "ListItem",
-                      position: 1,
-                      name: site.fullName,
-                      item: `${origin}/`,
-                    },
-                    {
-                      "@type": "ListItem",
-                      position: 2,
-                      name: breadcrumbName,
-                      item: canonicalUrl,
-                    },
-                  ],
-                },
-              ]
-            : []),
-          personNode,
-        ],
-      };
+        }
+      : {}),
+    knowsAbout: [...site.knowsAbout],
+    sameAs: connectLinks.map((link) => link.href),
+  };
+
+  jsonLd =
+    pageType === "profile"
+      ? {
+          "@context": "https://schema.org",
+          "@graph": [
+            websiteNode,
+            {
+              "@type": "ProfilePage",
+              "@id": `${origin}/#profilepage`,
+              url: canonicalUrl,
+              name: title,
+              description,
+              dateModified: site.hero.lastUpdatedIso,
+              inLanguage: "en",
+              isPartOf: { "@id": `${origin}/#website` },
+              mainEntity: { "@id": `${origin}/#person` },
+            },
+            personNode,
+          ],
+        }
+      : {
+          "@context": "https://schema.org",
+          "@graph": [
+            websiteNode,
+            {
+              "@type": "WebPage",
+              "@id": `${canonicalUrl}#webpage`,
+              url: canonicalUrl,
+              name: title,
+              description,
+              dateModified: site.hero.lastUpdatedIso,
+              inLanguage: "en",
+              isPartOf: { "@id": `${origin}/#website` },
+              author: { "@id": `${origin}/#person` },
+            },
+            ...(breadcrumbName
+              ? [
+                  {
+                    "@type": "BreadcrumbList",
+                    itemListElement: [
+                      {
+                        "@type": "ListItem",
+                        position: 1,
+                        name: site.fullName,
+                        item: `${origin}/`,
+                      },
+                      {
+                        "@type": "ListItem",
+                        position: 2,
+                        name: breadcrumbName,
+                        item: canonicalUrl,
+                      },
+                    ],
+                  },
+                ]
+              : []),
+            personNode,
+          ],
+        };
+}
 ---
 
 <!doctype html>
@@ -138,7 +142,10 @@ const jsonLd =
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
-    <Font cssVariable="--font-jetbrains-mono" preload />
+    <Font
+      cssVariable="--font-jetbrains-mono"
+      preload={[{ weight: 400 }, { weight: 700 }]}
+    />
     <meta name="generator" content={Astro.generator} />
     <meta name="description" content={description} />
     <meta name="author" content={site.fullName} />
@@ -167,7 +174,7 @@ const jsonLd =
     <meta name="twitter:image" content={ogImageUrl} />
 
     <title>{title}</title>
-    {!noindex && <script type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, "\\u003c")} />}
+    {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, "\\u003c")} />}
   </head>
   <body>
     <slot />

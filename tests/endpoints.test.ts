@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { GET as getLlms } from "../src/pages/llms.txt.ts";
 import { GET as getSitemap } from "../src/pages/sitemap.xml.ts";
-import { site } from "../src/data/site.ts";
+import { DEFAULT_SITE_ORIGIN, getSiteOrigin, site } from "../src/data/site.ts";
 import { connectLinks } from "../src/data/connect.ts";
 import { projects } from "../src/data/projects.ts";
 import { experience } from "../src/data/experience.ts";
@@ -45,5 +45,16 @@ describe("sitemap.xml endpoint", () => {
     assert.ok(xml.includes("<loc>https://johni.dev/</loc>"));
     assert.ok(xml.includes(`<loc>https://johni.dev${promptPage.path}</loc>`));
     assert.ok(xml.includes(`<lastmod>${site.hero.lastUpdatedIso}</lastmod>`));
+  });
+});
+
+describe("getSiteOrigin", () => {
+  it("normalizes trailing slashes and falls back to DEFAULT_SITE_ORIGIN", () => {
+    assert.equal(getSiteOrigin(new URL("https://johni.dev/")), "https://johni.dev");
+    assert.equal(
+      getSiteOrigin(new URL("https://preview.johni.dev")),
+      "https://preview.johni.dev",
+    );
+    assert.equal(getSiteOrigin(undefined), DEFAULT_SITE_ORIGIN);
   });
 });

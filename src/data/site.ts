@@ -79,3 +79,9 @@ export const site = {
 } as const;
 
 export type Site = typeof site;
+
+export const DEFAULT_SITE_ORIGIN = "https://johni.dev";
+
+export function getSiteOrigin(siteUrl?: URL): string {
+  return (siteUrl ?? new URL(DEFAULT_SITE_ORIGIN)).toString().replace(/\/$/, "");
+}

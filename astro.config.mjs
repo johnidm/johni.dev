@@ -18,7 +18,7 @@ export default defineConfig({
       options: {
         package: '@fontsource/jetbrains-mono',
       },
-      weights: [400, 500, 700],
+      weights: [400, 500, 600, 700],
       styles: ['normal'],
       subsets: ['latin'],
       fallbacks: [
@@ -39,7 +39,7 @@ export default defineConfig({
         "connect-src 'self'",
         "font-src 'self'",
         'frame-src https://www.youtube-nocookie.com',
-        "img-src 'self' data:",
+        "img-src 'self'",
         "object-src 'none'",
         "base-uri 'self'",
         "form-action 'self'",
