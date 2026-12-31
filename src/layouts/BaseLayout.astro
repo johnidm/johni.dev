@@ -1,8 +1,7 @@
 ---
-import "@fontsource/jetbrains-mono/latin-400.css";
-import "@fontsource/jetbrains-mono/latin-500.css";
-import "@fontsource/jetbrains-mono/latin-700.css";
+import { Font, getImage } from "astro:assets";
 import "../styles/global.css";
+import johniPhoto from "../assets/johni.jpg";
 import { site } from "../data/site";
 import { connectLinks } from "../data/connect";
 import { experience } from "../data/experience";
@@ -26,7 +25,8 @@ const {
 
 const origin = (Astro.site ?? new URL("https://johni.dev")).toString().replace(/\/$/, "");
 const canonicalUrl = new URL(Astro.url.pathname, `${origin}/`).href;
-const personImageUrl = new URL(site.hero.photo, `${origin}/`).href;
+const optimizedPortrait = await getImage({ src: johniPhoto, format: "jpeg" });
+const personImageUrl = new URL(optimizedPortrait.src, `${origin}/`).href;
 const ogImageUrl = new URL("/og-image.png", `${origin}/`).href;
 const currentCompany = experience[0]?.company;
 
@@ -137,6 +137,8 @@ const jsonLd =
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <Font cssVariable="--font-jetbrains-mono" preload />
     <meta name="generator" content={Astro.generator} />
     <meta name="description" content={description} />
     <meta name="author" content={site.fullName} />
@@ -165,7 +167,7 @@ const jsonLd =
     <meta name="twitter:image" content={ogImageUrl} />
 
     <title>{title}</title>
-    {!noindex && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
+    {!noindex && <script type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, "\\u003c")} />}
   </head>
   <body>
     <slot />

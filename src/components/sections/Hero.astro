@@ -15,8 +15,8 @@ const { hero, email, chat } = site;
             <Image
               src={johniPhoto}
               alt={site.fullName}
-              width={595}
-              height={666}
+              widths={[280, 440, 560]}
+              sizes="(max-width: 820px) 220px, 280px"
               format="webp"
               quality={82}
               loading="eager"

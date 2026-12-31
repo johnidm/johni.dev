@@ -9,6 +9,7 @@ const isPromptPage = Astro.url.pathname.replace(/\/$/, "") === "/prompt";
   <a
     class:list={["action-pill", { "is-active": isPromptPage }]}
     href="/prompt/"
+    data-astro-prefetch
     aria-current={isPromptPage ? "page" : undefined}
     title="Copy the AI prompt to build your own portfolio"
   >
@@ -586,49 +587,49 @@ const isPromptPage = Astro.url.pathname.replace(/\/$/, "") === "/prompt";
   .chat-window[hidden] {
     display: none;
   }
-  :global(.msg) {
+  .chat-window :global(.msg) {
     display: flex;
     flex-direction: column;
     gap: 4px;
   }
-  :global(.msg-role) {
+  .chat-window :global(.msg-role) {
     font-size: 10.5px;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.06em;
     color: var(--dim);
   }
-  :global(.msg.bot .msg-role) {
+  .chat-window :global(.msg.bot .msg-role) {
     color: var(--accent);
   }
-  :global(.msg.me) {
+  .chat-window :global(.msg.me) {
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: 12px;
     padding: 10px 14px;
   }
-  :global(.msg.bot) {
+  .chat-window :global(.msg.bot) {
     border-left: 2px solid var(--accent);
     padding: 2px 0 2px 14px;
   }
-  :global(.msg.bot.is-error) {
+  .chat-window :global(.msg.bot.is-error) {
     border-left-color: var(--border);
   }
-  :global(.msg.bot.is-error .msg-content) {
+  .chat-window :global(.msg.bot.is-error .msg-content) {
     color: var(--muted);
   }
-  :global(.msg-content) {
+  .chat-window :global(.msg-content) {
     font-size: 13.5px;
     color: var(--text);
     line-height: 1.6;
     white-space: pre-wrap;
     word-break: break-word;
   }
-  :global(.msg-content strong) {
+  .chat-window :global(.msg-content strong) {
     font-weight: 700;
     color: var(--text);
   }
-  :global(.msg-content code) {
+  .chat-window :global(.msg-content code) {
     font-family: var(--mono);
     font-size: 12.5px;
     background: var(--card-soft);
@@ -636,7 +637,7 @@ const isPromptPage = Astro.url.pathname.replace(/\/$/, "") === "/prompt";
     border-radius: 5px;
     padding: 1px 5px;
   }
-  :global(.cite-badge) {
+  .chat-window :global(.cite-badge) {
     display: inline-block;
     font-family: var(--mono);
     font-size: 10.5px;
@@ -651,7 +652,7 @@ const isPromptPage = Astro.url.pathname.replace(/\/$/, "") === "/prompt";
     vertical-align: super;
     cursor: default;
   }
-  :global(.msg-sources) {
+  .chat-window :global(.msg-sources) {
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -659,14 +660,14 @@ const isPromptPage = Astro.url.pathname.replace(/\/$/, "") === "/prompt";
     padding-top: 8px;
     border-top: 1px dashed var(--border);
   }
-  :global(.msg-sources-label) {
+  .chat-window :global(.msg-sources-label) {
     font-size: 10px;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.06em;
     color: var(--dim);
   }
-  :global(.msg-sources-list) {
+  .chat-window :global(.msg-sources-list) {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
@@ -674,7 +675,7 @@ const isPromptPage = Astro.url.pathname.replace(/\/$/, "") === "/prompt";
     margin: 0;
     padding: 0;
   }
-  :global(.source-chip) {
+  .chat-window :global(.source-chip) {
     display: inline-flex;
     align-items: center;
     gap: 4px;
@@ -687,33 +688,33 @@ const isPromptPage = Astro.url.pathname.replace(/\/$/, "") === "/prompt";
     line-height: 1.35;
     color: var(--muted);
   }
-  :global(.source-index) {
+  .chat-window :global(.source-index) {
     color: var(--accent);
     font-weight: 600;
     flex-shrink: 0;
   }
-  :global(.source-name) {
+  .chat-window :global(.source-name) {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  :global(.typing) {
+  .chat-window :global(.typing) {
     display: flex;
     gap: 5px;
     align-items: center;
     padding: 6px 0 2px;
   }
-  :global(.typing span) {
+  .chat-window :global(.typing span) {
     width: 6px;
     height: 6px;
     border-radius: 50%;
     background: var(--dim);
     animation: typingPulse 1.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
   }
-  :global(.typing span:nth-child(2)) {
+  .chat-window :global(.typing span:nth-child(2)) {
     animation-delay: 0.18s;
   }
-  :global(.typing span:nth-child(3)) {
+  .chat-window :global(.typing span:nth-child(3)) {
     animation-delay: 0.36s;
   }
   @keyframes typingPulse {
@@ -729,7 +730,7 @@ const isPromptPage = Astro.url.pathname.replace(/\/$/, "") === "/prompt";
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    :global(.typing span) {
+    .chat-window :global(.typing span) {
       animation: none;
       opacity: 0.65;
     }

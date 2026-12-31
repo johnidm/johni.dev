@@ -26,7 +26,6 @@ export const site = {
     intro: "Hi! I'm",
     name: "Johni",
     years: "software engineer since 2008 👨‍💻",
-    photo: "/johni.jpg",
     leadBefore: "Software Engineer with ",
     leadHighlight: "18+ years of experience",
     leadAfter:

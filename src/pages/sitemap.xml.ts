@@ -1,7 +1,5 @@
 import type { APIRoute } from "astro";
-import { site } from "../data/site";
-
-export const prerender = true;
+import { site } from "../data/site.ts";
 
 export const GET: APIRoute = ({ site: astroSite }) => {
   const baseUrl = (astroSite ?? new URL("https://johni.dev")).toString().replace(/\/$/, "");
