@@ -1,4 +1,4 @@
-import type { Context } from "@netlify/functions";
+import type { Config, Context } from "@netlify/functions";
 import OpenAI from "openai";
 import type {
   Response as OpenAIResponse,
@@ -25,10 +25,10 @@ const PER_ATTEMPT_TIMEOUT_MS = 12_000;
 const DEFAULT_INVOCATION_TIMEOUT_MS = 22_000;
 
 const headers = {
-  "Content-Type": "application/json",
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "Content-Type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Content-Type": "application/json; charset=utf-8",
+  "Cache-Control": "no-store",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
 };
 
 type ResponsesCreateResult = OpenAIResponse & { _request_id?: string | null };
@@ -73,8 +73,15 @@ function getOpenAIClient(apiKey: string): ChatOpenAIClient {
   return cachedClient;
 }
 
-function jsonResponse(body: unknown, status: number): Response {
-  return new Response(JSON.stringify(body), { status, headers });
+function jsonResponse(
+  body: unknown,
+  status: number,
+  extraHeaders?: Record<string, string>,
+): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: extraHeaders ? { ...headers, ...extraHeaders } : headers,
+  });
 }
 
 export function createChatHandler(deps: ChatHandlerDeps = {}) {
@@ -84,12 +91,10 @@ export function createChatHandler(deps: ChatHandlerDeps = {}) {
     deps.invocationTimeoutMs ?? DEFAULT_INVOCATION_TIMEOUT_MS;
 
   return async (req: Request, context: Context): Promise<Response> => {
-    if (req.method === "OPTIONS") {
-      return new Response(null, { status: 204, headers });
-    }
-
     if (req.method !== "POST") {
-      return jsonResponse({ error: "Method not allowed" }, 405);
+      return jsonResponse({ error: "Method not allowed" }, 405, {
+        Allow: "POST",
+      });
     }
 
     let rawBody: unknown;
@@ -295,3 +300,14 @@ export function createChatHandler(deps: ChatHandlerDeps = {}) {
 }
 
 export default createChatHandler();
+
+export const config: Config = {
+  path: "/api/chat",
+  method: "POST",
+  rateLimit: {
+    windowLimit: 20,
+    windowSize: 60,
+    aggregateBy: ["ip", "domain"],
+    action: "rate_limit",
+  },
+};
