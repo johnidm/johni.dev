@@ -3,10 +3,12 @@ export type ProjectLink = {
   href: string;
 };
 
+export type ProjectImageKey = "antenna" | "skills";
+
 export type Project = {
   name: string;
   description: string;
-  img?: string;
+  img?: ProjectImageKey;
   href?: string;
   links?: ProjectLink[];
   featured?: boolean;
@@ -21,7 +23,7 @@ export const projects: Project[] = [
   {
     name: "antenna show",
     description: "Antenna Show is a platform for creating and sharing antenna shows.",
-    img: "https://antenna.show/logo/antenna-512.png",
+    img: "antenna",
     featured: false,
     links: [
       { label: "GitHub", href: "https://github.com/johnidm/antenna" },
@@ -32,7 +34,7 @@ export const projects: Project[] = [
     name: "My Personal Skills",
     description:
       "My personal agent skills for AI tools.",
-    img: "https://raw.githubusercontent.com/johnidm/skills/refs/heads/main/maxresdefault.jpg",
+    img: "skills",
     links: [
       { label: "GitHub", href: "https://github.com/johnidm/skills" },
     ],

@@ -10,14 +10,14 @@ export default defineConfig({
   markdown: {
     syntaxHighlight: false,
   },
-  image: {
-    domains: ['antenna.show', 'raw.githubusercontent.com'],
-  },
   fonts: [
     {
-      provider: fontProviders.fontsource(),
+      provider: fontProviders.npm({ remote: false }),
       name: 'JetBrains Mono',
       cssVariable: '--font-jetbrains-mono',
+      options: {
+        package: '@fontsource/jetbrains-mono',
+      },
       weights: [400, 500, 700],
       styles: ['normal'],
       subsets: ['latin'],

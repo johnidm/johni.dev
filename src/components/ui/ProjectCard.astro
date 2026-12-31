@@ -1,12 +1,21 @@
 ---
 import { Image } from "astro:assets";
-import type { Project } from "../../data/projects";
+import type { ImageMetadata } from "astro";
+import antennaImg from "../../assets/antenna-512.png";
+import skillsImg from "../../assets/skills-cover.jpg";
+import type { Project, ProjectImageKey } from "../../data/projects";
 
 interface Props {
   project: Project;
 }
 
+const projectImages: Record<ProjectImageKey, ImageMetadata> = {
+  antenna: antennaImg,
+  skills: skillsImg,
+};
+
 const { project } = Astro.props;
+const image = project.img ? projectImages[project.img] : undefined;
 const href =
   project.href ||
   project.links?.find((link) => /site|open/i.test(link.label))?.href ||
@@ -21,10 +30,10 @@ const Tag = href ? "a" : "div";
   rel={href ? "noopener" : undefined}
 >
   {
-    project.img && (
+    image && (
       <div class="icon">
         <Image
-          src={project.img}
+          src={image}
           alt={`${project.name} preview`}
           width={40}
           height={40}
