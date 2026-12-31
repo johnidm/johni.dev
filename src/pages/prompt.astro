@@ -14,7 +14,7 @@ import { site } from "../data/site";
   <main class="prompt-page">
     <div class="wrap prompt-wrap">
       <nav class="back-nav" aria-label="Breadcrumb">
-        <a class="back-link" href="/">← Back to {site.hero.name.toLowerCase()}.dev</a>
+        <a class="back-link" href="/" data-astro-prefetch>← Back to {site.hero.name.toLowerCase()}.dev</a>
       </nav>
 
       <header class="prompt-header">
@@ -115,26 +115,22 @@ import { site } from "../data/site";
                           <span class="palette-mode">{palette.mode}</span>
                         </div>
                         <div class="swatches" aria-hidden="true">
-                          <span
-                            class="swatch"
-                            style={`background:${palette.tokens.bg}`}
-                            title={`Background ${palette.tokens.bg}`}
-                          />
-                          <span
-                            class="swatch"
-                            style={`background:${palette.tokens.card}`}
-                            title={`Card ${palette.tokens.card}`}
-                          />
-                          <span
-                            class="swatch"
-                            style={`background:${palette.tokens.text}`}
-                            title={`Text ${palette.tokens.text}`}
-                          />
-                          <span
-                            class="swatch"
-                            style={`background:${palette.tokens.accent}`}
-                            title={`Accent ${palette.tokens.accent}`}
-                          />
+                          <svg class="swatch" viewBox="0 0 22 22" width="22" height="22">
+                            <title>{`Background ${palette.tokens.bg}`}</title>
+                            <rect width="22" height="22" fill={palette.tokens.bg} />
+                          </svg>
+                          <svg class="swatch" viewBox="0 0 22 22" width="22" height="22">
+                            <title>{`Card ${palette.tokens.card}`}</title>
+                            <rect width="22" height="22" fill={palette.tokens.card} />
+                          </svg>
+                          <svg class="swatch" viewBox="0 0 22 22" width="22" height="22">
+                            <title>{`Text ${palette.tokens.text}`}</title>
+                            <rect width="22" height="22" fill={palette.tokens.text} />
+                          </svg>
+                          <svg class="swatch" viewBox="0 0 22 22" width="22" height="22">
+                            <title>{`Accent ${palette.tokens.accent}`}</title>
+                            <rect width="22" height="22" fill={palette.tokens.accent} />
+                          </svg>
                         </div>
                         <p class="palette-desc">{palette.description}</p>
                       </article>
@@ -387,10 +383,12 @@ import { site } from "../data/site";
     gap: 6px;
   }
   .swatch {
+    display: block;
     width: 22px;
     height: 22px;
     border-radius: 6px;
     border: 1px solid rgba(17, 17, 17, 0.14);
+    overflow: hidden;
     flex-shrink: 0;
   }
   .palette-desc {

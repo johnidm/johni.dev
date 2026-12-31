@@ -1,4 +1,5 @@
 ---
+import { Image } from "astro:assets";
 import type { Project } from "../../data/projects";
 
 interface Props {
@@ -22,11 +23,13 @@ const Tag = href ? "a" : "div";
   {
     project.img && (
       <div class="icon">
-        <img
+        <Image
           src={project.img}
           alt={`${project.name} preview`}
-          width="40"
-          height="40"
+          width={40}
+          height={40}
+          densities={[1, 2]}
+          format="webp"
           loading="lazy"
           decoding="async"
         />
