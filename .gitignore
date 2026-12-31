@@ -33,3 +33,5 @@ pnpm-debug.log*
 .codex/
 .claude/
 .impeccable/
+
+.iw2-framework-audit
