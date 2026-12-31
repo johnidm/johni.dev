@@ -26,7 +26,7 @@ npm install
 |---|---|
 | `npm install` | Install dependencies |
 | `npm run dev` | Start Astro dev server (static pages; chat function will 404) |
-| `npm run dev:netlify` | Start Netlify Dev (Astro + `/.netlify/functions/chat`) |
+| `npm run dev:netlify` | Start Netlify Dev (Astro + `/api/chat`) |
 | `npm test` | Run unit tests (`node --test`) |
 | `npm run build` | Build the production site into `dist/` |
 | `npm run preview` | Preview the production build locally |
@@ -100,7 +100,7 @@ Copy `.env.example` to `.env` for local `netlify dev`, and set the same variable
 
 ### Endpoint
 
-`POST /.netlify/functions/chat`
+`POST /api/chat`
 
 Request:
 

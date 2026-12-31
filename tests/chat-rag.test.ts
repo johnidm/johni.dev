@@ -7,6 +7,7 @@ import type {
   ResponseCreateParamsNonStreaming,
 } from "openai/resources/responses/responses";
 import chatHandler, {
+  config as chatConfig,
   createChatHandler,
   type ChatOpenAIClient,
 } from "../netlify/functions/chat.ts";
@@ -457,29 +458,40 @@ describe("helpers", () => {
 describe("chat Netlify function handler", () => {
   const mockContext = {} as Context;
 
-  it("handles CORS preflight OPTIONS requests", async () => {
-    const res = await chatHandler(
-      new Request("https://johni.dev/.netlify/functions/chat", {
-        method: "OPTIONS",
-      }),
-      mockContext,
-    );
-    assert.equal(res.status, 204);
+  it("exports Netlify config with custom path, POST method, and rate limiting", () => {
+    assert.equal(chatConfig.path, "/api/chat");
+    assert.equal(chatConfig.method, "POST");
+    assert.deepEqual(chatConfig.rateLimit, {
+      windowLimit: 20,
+      windowSize: 60,
+      aggregateBy: ["ip", "domain"],
+      action: "rate_limit",
+    });
   });
 
-  it("rejects non-POST methods with 405", async () => {
-    const res = await chatHandler(
-      new Request("https://johni.dev/.netlify/functions/chat", {
-        method: "GET",
-      }),
-      mockContext,
-    );
-    assert.equal(res.status, 405);
+  it("rejects non-POST methods (including OPTIONS) with 405, Allow: POST, and no wildcard CORS", async () => {
+    for (const method of ["GET", "OPTIONS"]) {
+      const res = await chatHandler(
+        new Request("https://johni.dev/api/chat", { method }),
+        mockContext,
+      );
+      assert.equal(res.status, 405);
+      assert.equal(res.headers.get("allow"), "POST");
+      assert.equal(res.headers.get("access-control-allow-origin"), null);
+      assert.equal(res.headers.get("access-control-allow-methods"), null);
+      assert.equal(res.headers.get("access-control-allow-headers"), null);
+      assert.equal(res.headers.get("cache-control"), "no-store");
+      assert.equal(res.headers.get("x-content-type-options"), "nosniff");
+      assert.equal(
+        res.headers.get("referrer-policy"),
+        "strict-origin-when-cross-origin",
+      );
+    }
   });
 
   it("rejects invalid JSON bodies with 400", async () => {
     const res = await chatHandler(
-      new Request("https://johni.dev/.netlify/functions/chat", {
+      new Request("https://johni.dev/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: "{bad-json",
@@ -497,7 +509,7 @@ describe("chat Netlify function handler", () => {
 
     try {
       const res = await chatHandler(
-        new Request("https://johni.dev/.netlify/functions/chat", {
+        new Request("https://johni.dev/api/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ question: "What projects has he built?" }),
@@ -603,7 +615,7 @@ describe("createChatHandler OpenAI orchestration", () => {
       const { context, flush } = createWaitUntilContext();
 
       const res = await handler(
-        new Request("https://johni.dev/.netlify/functions/chat", {
+        new Request("https://johni.dev/api/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -616,6 +628,17 @@ describe("createChatHandler OpenAI orchestration", () => {
       await flush();
 
       assert.equal(res.status, 200);
+      assert.equal(res.headers.get("access-control-allow-origin"), null);
+      assert.equal(res.headers.get("cache-control"), "no-store");
+      assert.equal(res.headers.get("x-content-type-options"), "nosniff");
+      assert.equal(
+        res.headers.get("referrer-policy"),
+        "strict-origin-when-cross-origin",
+      );
+      assert.equal(
+        res.headers.get("content-type"),
+        "application/json; charset=utf-8",
+      );
       assert.equal(calls.length, 1);
       assert.equal(calls[0]?.body.safety_identifier, "sess_12345678");
       assert.ok(calls[0]?.signal instanceof AbortSignal);
@@ -677,7 +700,7 @@ describe("createChatHandler OpenAI orchestration", () => {
       const { context, flush } = createWaitUntilContext();
 
       const res = await handler(
-        new Request("https://johni.dev/.netlify/functions/chat", {
+        new Request("https://johni.dev/api/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -722,7 +745,7 @@ describe("createChatHandler OpenAI orchestration", () => {
         const { context, flush } = createWaitUntilContext();
 
         const res = await handler(
-          new Request("https://johni.dev/.netlify/functions/chat", {
+          new Request("https://johni.dev/api/chat", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ question: "Hello" }),
@@ -768,7 +791,7 @@ describe("createChatHandler OpenAI orchestration", () => {
         const { context, flush } = createWaitUntilContext();
 
         const partialRes = await partialHandler(
-          new Request("https://johni.dev/.netlify/functions/chat", {
+          new Request("https://johni.dev/api/chat", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ question: "Summarize everything" }),
@@ -806,7 +829,7 @@ describe("createChatHandler OpenAI orchestration", () => {
         });
 
         const emptyRes = await emptyHandler(
-          new Request("https://johni.dev/.netlify/functions/chat", {
+          new Request("https://johni.dev/api/chat", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ question: "Summarize everything" }),
@@ -850,7 +873,7 @@ describe("createChatHandler OpenAI orchestration", () => {
         });
 
         const rateRes = await rateLimitHandler(
-          new Request("https://johni.dev/.netlify/functions/chat", {
+          new Request("https://johni.dev/api/chat", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ question: "Hi" }),
@@ -873,7 +896,7 @@ describe("createChatHandler OpenAI orchestration", () => {
         });
 
         const timeoutRes = await timeoutHandler(
-          new Request("https://johni.dev/.netlify/functions/chat", {
+          new Request("https://johni.dev/api/chat", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ question: "Hi" }),
@@ -898,7 +921,7 @@ describe("createChatHandler OpenAI orchestration", () => {
         });
 
         const abortRes = await abortHandler(
-          new Request("https://johni.dev/.netlify/functions/chat", {
+          new Request("https://johni.dev/api/chat", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ question: "Hi" }),

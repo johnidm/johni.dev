@@ -283,7 +283,7 @@ async function ask(elements: ChatElements, question: string) {
   activeController = controller;
 
   try {
-    const res = await fetch("/.netlify/functions/chat", {
+    const res = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -299,7 +299,9 @@ async function ask(elements: ChatElements, question: string) {
     if (!res.ok) {
       const errorMessage =
         data?.error ||
-        "Unable to get a response right now. Please try again in a moment.";
+        (res.status === 429
+          ? "Too many requests right now. Please wait a moment and try again."
+          : "Unable to get a response right now. Please try again in a moment.");
       hideTyping();
       addMsg(elements, errorMessage, "bot", { isError: true });
       return;
