@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { site } from "../data/site.ts";
+import { getSiteOrigin, site } from "../data/site.ts";
 import { connectLinks } from "../data/connect.ts";
 import { projects } from "../data/projects.ts";
 import { studyTopics } from "../data/studying.ts";
@@ -7,7 +7,7 @@ import { experience } from "../data/experience.ts";
 import { promptPage } from "../data/prompt.ts";
 
 export const GET: APIRoute = ({ site: astroSite }) => {
-  const baseUrl = (astroSite ?? new URL("https://johni.dev")).toString().replace(/\/$/, "");
+  const baseUrl = getSiteOrigin(astroSite);
 
   const lines: string[] = [
     `# ${site.fullName}`,

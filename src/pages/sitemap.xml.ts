@@ -1,8 +1,8 @@
 import type { APIRoute } from "astro";
-import { site } from "../data/site.ts";
+import { getSiteOrigin, site } from "../data/site.ts";
 
 export const GET: APIRoute = ({ site: astroSite }) => {
-  const baseUrl = (astroSite ?? new URL("https://johni.dev")).toString().replace(/\/$/, "");
+  const baseUrl = getSiteOrigin(astroSite);
   const lastmod = site.hero.lastUpdatedIso;
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
